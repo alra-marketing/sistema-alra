@@ -3018,21 +3018,29 @@ function envioOf(c){ const k = periodKey(c, nextPeriodStart(c, TODAY)); return {
 function envioResumo(u){
   const cls = envioCls(visibleClients().filter(c => c.unidade === u.id)), n = cls.length;
   const cnt = f => cls.filter(c => envioOf(c).m[f]).length;
-  const falta = c => { const m = envioOf(c).m; return !m.pautado ? "Falta pautar" : !m.revisado ? "Falta revisar a planilha" : !m.feito ? "Falta fazer" : !m.enviado ? "Falta enviar" : ""; };
+  const falta = c => { const m = envioOf(c).m, f = temFeed(c); return f && !m.planilha ? "Falta fazer a planilha" : f && !m.revisado ? "Falta revisar a planilha" : !m.pautado ? "Falta pautar" : !m.feito ? "Falta fazer" : !m.enviado ? "Falta enviar" : ""; };
   const pend = cls.filter(falta), ok = cls.filter(c => !falta(c));
-  return {kpis: [{n: `${cnt("pautado")}/${n}`, l: "pautados"}, {n: `${cnt("revisado")}/${n}`, l: "revisados"}, {n: `${cnt("feito")}/${n}`, l: "feitos"}, {n: `${cnt("enviado")}/${n}`, l: "enviados"}, {n: pend.length, l: "pendentes", bad: pend.length > 0}],
+  return {kpis: [{n: `${cnt("pautado")}/${n}`, l: "pautados"}, {n: `${cls.filter(temFeed).filter(c => envioOf(c).m.revisado).length}/${cls.filter(temFeed).length}`, l: "planilhas revisadas"}, {n: `${cnt("feito")}/${n}`, l: "feitos"}, {n: `${cnt("enviado")}/${n}`, l: "enviados"}, {n: pend.length, l: "pendentes", bad: pend.length > 0}],
     secoes: [{titulo: "Pendentes", itens: pend.length ? pend.map(c => ({t: c.nome, sub: falta(c), alerta: true})) : [{t: "Nenhuma pendência no checklist", bom: true}]},
              {titulo: "Enviados", itens: ok.length ? ok.map(c => ({t: c.nome, sub: "Pautado, revisado, feito e enviado", bom: true})) : [{t: "Nenhum cliente enviado ainda"}]}]};
 }
+/* Revisão de planilhas: só clientes com escopo de feed. Duas etapas por período:
+   1) João marca a planilha como feita (planilha)  2) Mari revisa e dá o ok para pautar (revisado).
+   O botão abre a pasta 2027 do cliente (c.drivePlan); sem ela, a pasta do cliente. */
+const temFeed = c => scopeItems(c).some(i => i.tipo === "feed");
+const quemQuando = (m, f) => m[f + "Por"] ? `<small class="muted" style="display:block;font-size:11px;margin:2px 0 0 26px">${esc(person(m[f + "Por"]) ? person(m[f + "Por"]).nome.split(" ")[0] : "")}${m[f + "Em"] ? " · " + esc(new Date(m[f + "Em"]).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})) : ""}</small>` : "";
 function planilhasHTML(){
-  const T = myTime(), cls = (T !== "C" || has("planejamento")) ? envioCls(visibleClients()) : [];
-  if (!cls.length) return `<div><div class="eyebrow">Planilhas no Drive</div><h1>Revisão de planilhas</h1></div><div class="empty"><h2>Nenhum cliente com escopo</h2><p>Os clientes aparecem aqui quando têm escopo cadastrado.</p></div>`;
-  const pend = cls.filter(c => !envioOf(c).m.revisado);
-  const rows = cls.map(c => { const {k, m} = envioOf(c);
-    return `<tr><td><label class="envck"><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="revisado" ${m.revisado ? "checked" : ""}><span>${esc(c.nome)}</span></label></td><td class="muted">${esc(periodLabel(c, k))}</td><td>${m.pautado ? `<span class="pill t-info">Pautado</span>` : `<span class="muted" style="font-size:12px">Ainda não pautado</span>`}</td><td>${c.drive ? `<a class="btn sm" href="${esc(c.drive)}" target="_blank" rel="noopener">${svgi("drive")} Abrir pasta</a>` : `<span class="muted" style="font-size:12px">Sem pasta</span>`}</td></tr>`; }).join("");
-  return `<div><div class="eyebrow">Planilhas no Drive</div><h1>Revisão de planilhas</h1><p class="muted" style="font-size:12.5px;margin-top:4px">Quando a planilha do cliente estiver preenchida, abra a pasta, revise e marque. Vale para o próximo período de cada cliente.</p></div>
-    <div class="kpis"><div class="kpi"><b>${cls.length - pend.length}/${cls.length}</b><span>revisadas</span></div><div class="kpi ${pend.length ? "bad" : ""}"><b>${pend.length}</b><span>falta revisar</span></div></div>
-    <section class="card"><div class="tbw"><table class="tb"><thead><tr><th>Cliente (marque quando revisada)</th><th>Período</th><th>Checklist</th><th>Planilha</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  const T = myTime(), cls = (T !== "C" || has("planejamento")) ? envioCls(visibleClients()).filter(temFeed) : [];
+  const head = `<div><div class="eyebrow">Planilhas no Drive</div><h1>Revisão de planilhas</h1><p class="muted" style="font-size:12.5px;margin-top:4px">1. O João faz a planilha na pasta 2027 do cliente e marca <b>Planilha feita</b>. 2. A Mari revisa e marca <b>Revisada · ok para pautar</b>. Vale para o próximo período de cada cliente.</p></div>`;
+  if (!cls.length) return head + `<div class="empty"><h2>Nenhum cliente com escopo de feed</h2><p>Os clientes aparecem aqui quando têm feed no escopo.</p></div>`;
+  const M = c => envioOf(c).m, feitas = cls.filter(c => M(c).planilha), rev = cls.filter(c => M(c).revisado), aguard = feitas.filter(c => !M(c).revisado);
+  const rows = cls.map(c => { const {k, m} = envioOf(c), link = c.drivePlan || c.drive;
+    return `<tr><td><b>${esc(c.nome)}</b><div class="muted" style="font-size:11.5px">${esc(periodLabel(c, k))}</div></td>
+      <td><label class="envck"><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="planilha" ${m.planilha ? "checked" : ""}><span>Feita</span></label>${quemQuando(m, "planilha")}</td>
+      <td><label class="envck" ${m.planilha ? "" : 'title="Liberado quando o João marcar a planilha como feita" style="opacity:.5;cursor:not-allowed"'}><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="revisado" ${m.revisado ? "checked" : ""} ${m.planilha ? "" : "disabled"}><span>Ok para pautar</span></label>${quemQuando(m, "revisado")}</td>
+      <td>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${svgi("drive")} ${c.drivePlan ? "Pasta 2027" : "Pasta do cliente"}</a>` : `<span class="muted" style="font-size:12px">Sem pasta</span>`}</td></tr>`; }).join("");
+  return head + `<div class="kpis"><div class="kpi"><b>${feitas.length}/${cls.length}</b><span>planilhas feitas</span></div><div class="kpi ${aguard.length ? "hot" : ""}"><b>${aguard.length}</b><span>aguardando revisão da Mari</span></div><div class="kpi"><b>${rev.length}/${cls.length}</b><span>ok para pautar</span></div></div>
+    <section class="card"><div class="tbw"><table class="tb"><thead><tr><th>Cliente</th><th>Planilha feita · João</th><th>Revisada · Mari</th><th>Planilha</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 function radarHTML(vc){
   const cls = envioCls(vc);
@@ -3047,7 +3055,10 @@ document.addEventListener("change", ev => {
   const t = ev.target; if (!t.dataset || t.dataset.envio === undefined) return;
   const c = S.clientes.find(x => x.id === t.dataset.envio); if (!c) return;
   const e = c.envios = c.envios || {}, m = e[t.dataset.ek] = e[t.dataset.ek] || {};
-  m[t.dataset.ef] = t.checked; save(); render();
+  const f = t.dataset.ef; m[f] = t.checked;
+  if (t.checked) { m[f + "Por"] = ui.me; m[f + "Em"] = new Date().toISOString(); } else { delete m[f + "Por"]; delete m[f + "Em"]; }
+  if (f === "planilha" && !t.checked && m.revisado) { m.revisado = false; delete m.revisadoPor; delete m.revisadoEm; }
+  save(); render();
 });
 
 /* ================= calendário ================= */
