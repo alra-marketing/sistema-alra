@@ -218,6 +218,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .rad .top{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
 .rad .per{font-size:12px;color:var(--muted)}
 .envtb{table-layout:fixed;width:100%}.envtb td{border-right:1px solid var(--line)}.envtb td:last-child{border-right:0}
+.envcell{display:flex;align-items:center;justify-content:space-between;gap:6px}.envdrv{display:inline-flex;color:var(--muted);flex:none;padding:4px;border-radius:6px}.envdrv:hover{color:var(--fg);background:var(--raised)}.envdrv svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round}
 .envck{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px}.envck input{accent-color:var(--accent);width:16px;height:16px;flex:none}.envck input:checked+span{text-decoration:line-through;color:var(--muted)}
 .bar{height:6px;border-radius:99px;background:var(--surface);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
 .dl{font-size:12px;font-weight:700}.dl.late{color:var(--danger)}.dl.soon{color:var(--warn)}.dl.fine{color:var(--muted);font-weight:600}
@@ -2959,25 +2960,26 @@ function liHTML(p){
 /* ---------- publicação em lista por data ---------- */
 /* 14/12/2026: "Próximos envios para aprovação" virou checklist manual por cliente (Pautado · Feito · Enviado).
    As marcações ficam no cadastro do cliente, em c.envios[período], e recomeçam desmarcadas a cada período. */
-const ENVIO_COLS = [["pautado","Pautado"],["feito","Feito"],["enviado","Enviado"]];
+/* "Revisado": a planilha do cliente no Drive foi preenchida e revisada. Só avisa, não trava as outras colunas. */
+const ENVIO_COLS = [["pautado","Pautado"],["revisado","Revisado"],["feito","Feito"],["enviado","Enviado"]];
 const envioCls = vc => vc.filter(c => scopeItems(c).length).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 function envioOf(c){ const k = periodKey(c, nextPeriodStart(c, TODAY)); return {k, m: ((c.envios || {})[k]) || {}}; }
 /* Resumo do dia do Início: sai das marcações do checklist (os relatórios salvos continuam com buildDaily). */
 function envioResumo(u){
   const cls = envioCls(visibleClients().filter(c => c.unidade === u.id)), n = cls.length;
   const cnt = f => cls.filter(c => envioOf(c).m[f]).length;
-  const falta = c => { const m = envioOf(c).m; return !m.pautado ? "Falta pautar" : !m.feito ? "Falta fazer" : !m.enviado ? "Falta enviar" : ""; };
+  const falta = c => { const m = envioOf(c).m; return !m.pautado ? "Falta pautar" : !m.revisado ? "Falta revisar a planilha" : !m.feito ? "Falta fazer" : !m.enviado ? "Falta enviar" : ""; };
   const pend = cls.filter(falta), ok = cls.filter(c => !falta(c));
-  return {kpis: [{n: `${cnt("pautado")}/${n}`, l: "pautados"}, {n: `${cnt("feito")}/${n}`, l: "feitos"}, {n: `${cnt("enviado")}/${n}`, l: "enviados"}, {n: pend.length, l: "pendentes", bad: pend.length > 0}],
+  return {kpis: [{n: `${cnt("pautado")}/${n}`, l: "pautados"}, {n: `${cnt("revisado")}/${n}`, l: "revisados"}, {n: `${cnt("feito")}/${n}`, l: "feitos"}, {n: `${cnt("enviado")}/${n}`, l: "enviados"}, {n: pend.length, l: "pendentes", bad: pend.length > 0}],
     secoes: [{titulo: "Pendentes", itens: pend.length ? pend.map(c => ({t: c.nome, sub: falta(c), alerta: true})) : [{t: "Nenhuma pendência no checklist", bom: true}]},
-             {titulo: "Enviados", itens: ok.length ? ok.map(c => ({t: c.nome, sub: "Pautado, feito e enviado", bom: true})) : [{t: "Nenhum cliente enviado ainda"}]}]};
+             {titulo: "Enviados", itens: ok.length ? ok.map(c => ({t: c.nome, sub: "Pautado, revisado, feito e enviado", bom: true})) : [{t: "Nenhum cliente enviado ainda"}]}]};
 }
 function radarHTML(vc){
   const cls = envioCls(vc);
   if (!cls.length) return "";
   const rows = cls.map(c => {
     const {k, m} = envioOf(c);
-    return `<tr>${ENVIO_COLS.map(([f]) => `<td><label class="envck"><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="${f}" ${m[f] ? "checked" : ""}><span>${esc(c.nome)}</span></label></td>`).join("")}</tr>`;
+    return `<tr>${ENVIO_COLS.map(([f]) => `<td><div class="envcell"><label class="envck"><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="${f}" ${m[f] ? "checked" : ""}><span>${esc(c.nome)}</span></label>${f === "revisado" && c.drive ? `<a class="envdrv" href="${esc(c.drive)}" target="_blank" rel="noopener" title="Abrir a pasta de ${esc(c.nome)} no Drive" aria-label="Abrir a pasta de ${esc(c.nome)} no Drive">${svgi("drive")}</a>` : ""}</div></td>`).join("")}</tr>`;
   }).join("");
   return `<section class="card"><div class="spread"><h2>Próximos envios para aprovação</h2><span class="muted" style="font-size:12px">Marque cada etapa do próximo período de cada cliente</span></div><div class="tbw"><table class="tb envtb"><thead><tr>${ENVIO_COLS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
