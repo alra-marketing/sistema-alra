@@ -2492,6 +2492,9 @@ document.addEventListener("change", ev => {
 });
 window.addEventListener("beforeunload", ev => { if (ui.mp && ui.mp.dirty && ui.view === "processos") { ev.preventDefault(); ev.returnValue = ""; } });
 
+/* 14/12/2026: Pauta da equipe, Calendário, Aprovações e Publicações saíram do menu (o conteúdo foi para o Pode Postar).
+   Código e dados continuam guardados: para voltar a mostrar uma seção, tire o nome dela de OCULTAS. */
+const OCULTAS = ["equipePauta","calendario","aprovacoes","publicacao"];
 function navItems(){
   const it = [["inicio","Início"],["equipePauta","Pauta da equipe"],["pecas","Kanban"],["calendario","Calendário"],["aprovacoes","Aprovações"]];
   if (timeAtLeast("B")) it.push(["publicacao","Publicações"]);
@@ -2500,7 +2503,7 @@ function navItems(){
   if (midiaOk()) it.push(["midia","Financeiro de mídia"]);
   if (timeAtLeast("B")) it.push(["dashboards","Dashboards"]);
   if (timeAtLeast("A")) it.push(["config","Configurações"]);
-  return it;
+  return it.filter(([k]) => !OCULTAS.includes(k));
 }
 const OLDVIEW = {relatorios:["dashboards","dbTab","relatorios"], equipe:["config","cfgTab","usuarios"], rede:["config","cfgTab","unidades"]};
 function render(){
