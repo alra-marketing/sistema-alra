@@ -2837,6 +2837,85 @@ async function ppLoad(force){
   st.busy = false; st.at = Date.now();
   if (ui.view === "inicio") render();
 }
+/* Outras leituras do Pode Postar (tipo = entregas | fila | cliente), com cache na tela. */
+function ppGet(tipo, id){
+  const key = tipo + (id ? ":" + id : ""), C = ui.ppc = ui.ppc || {}, st = C[key] = C[key] || {};
+  if (!st.busy && (!st.at || Date.now() - st.at > 5 * 60000)) {
+    st.busy = true;
+    (async () => {
+      try {
+        if (mode === "demo") st.data = ppDemo(tipo, id);
+        else if (mode !== "db" || !sb) throw new Error("Os dados do Pode Postar aparecem no sistema publicado.");
+        else {
+          const {data:{session}} = await sb.auth.getSession();
+          const r = await fetch(`/api/podepostar?tipo=${tipo}${id ? "&id=" + encodeURIComponent(id) : ""}`, {headers:{authorization:"Bearer " + ((session || {}).access_token || "")}});
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Não foi possível ler o Pode Postar.");
+          st.data = j; st.err = null;
+        }
+      } catch(e) { st.err = e.message; }
+      st.busy = false; st.at = Date.now(); renderSoon();
+    })();
+  }
+  return st;
+}
+function ppDemo(tipo, id){
+  const iso = n => new Date(Date.now() + n * 86400e3).toISOString();
+  if (tipo === "fila") return {itens:[{numero:1802,titulo:"Ajuste de conteúdo · Café Bruma · Promoção de janeiro",status:"A fazer",prazo:ymd(addDays(TODAY,-1)),clientes:["Café Bruma"],prioridade:"alta"},{numero:1810,titulo:"Edição do reels · Academia Pulso",status:"Fazendo",prazo:ymd(addDays(TODAY,2)),clientes:["Academia Pulso"]}]};
+  if (tipo === "cliente") return {resumo:{rascunho:3,em_aprovacao:5,em_ajuste:1,aprovados:8,atrasados:1}, proximos:[{numero:120,titulo:"Feed · Seg",etapa:"em_aprovacao",data:iso(2)},{numero:121,titulo:"Feed · Qua",etapa:"rascunho",data:iso(4)}],
+    metricas:{redes:[{rede:"instagram",posts:30,alcance:2006,curtidas:143,comentarios:1,salvamentos:1,compartilhamentos:9,engajamento_medio:8.21}], melhores:[{titulo:"Dia do cliente: celebramos quem confia no nosso trabalho",rede:"instagram",data:iso(-40),link:"https://www.instagram.com/",alcance:126,curtidas:19,engajamento:15.87}]},
+    ajustes:[{numero:118,titulo:"Destaques do Instagram",data:iso(3),msgs:[{autor:"Cliente",cliente:true,texto:"Colocar mais fotos, umas 10.",em:iso(-1)}]}], totalAjustes:1};
+  if (tipo === "entregas") { const it = []; S.clientes.forEach((c, i) => { const sl = slotsFor(c, firstOfMonth(TODAY), endOfMonth(addMonths(firstOfMonth(TODAY), 1))); sl.slice(0, Math.max(0, sl.length - i * 3)).forEach((x, j) => it.push({c: c.ppId || c.id, d: x.data + "T12:00:00-03:00", s: ["aprovado","em_aprovacao","rascunho"][(i + j) % 3], p: "nao_programado", m: (i + j) % 3 !== 2})); }); return {itens: it}; }
+  return null;
+}
+const ppIdOf = c => c.ppId || (mode === "demo" ? c.id : null);
+function ppItensDe(c, a, b){
+  const st = (ui.ppc || {}).entregas; if (!st || !st.data || !ppIdOf(c)) return null;
+  const A = ymd(a), B = ymd(b);
+  return st.data.itens.filter(x => x.c === ppIdOf(c) && x.d && ymd(new Date(x.d)) >= A && ymd(new Date(x.d)) <= B);
+}
+/* Checklist automático: Pautado = há conteúdos para todo o escopo do período; Feito = todos com mídia; Enviado = todos em aprovação, aprovados ou publicados. */
+function envioAuto(c, k){
+  const [a, b] = periodRange(c, k), it = ppItensDe(c, a, b); if (!it) return null;
+  const prev = slotsFor(c, a, b).length, env = x => ["em_aprovacao","aprovado"].includes(x.s) || x.p === "publicado";
+  return {n: it.length, prev, pautado: it.length > 0 && it.length >= prev, feito: it.length > 0 && it.length >= prev && it.every(x => x.m || env(x)), enviado: it.length > 0 && it.length >= prev && it.every(env)};
+}
+function suaFilaHTML(){
+  const me = ME(); if (!me || !me.ppId && mode !== "demo") return "";
+  const st = ppGet("fila"), d = st.data, tk = ymd(TODAY);
+  const head = `<div class="spread"><h2>Sua fila no Pode Postar</h2>${d ? `<span class="muted tnum" style="font-size:12px">${d.itens.length} ${d.itens.length === 1 ? "tarefa aberta" : "tarefas abertas"}</span>` : ""}</div>`;
+  if (!d) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Carregando suas tarefas…"}</p></section>`;
+  if (!d.itens.length) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">Nenhuma tarefa aberta com você no Pode Postar.</p></section>`;
+  return `<section class="card">${head}<div class="rsec"><ul>${d.itens.slice(0, 8).map(t => { const late = t.prazo && t.prazo < tk; return `<li class="${late ? "al" : ""}"><span>#${esc(t.numero)} · ${esc(t.titulo)}</span><small>${esc(t.clientes.join(", "))}${t.clientes.length ? " · " : ""}${esc(t.status)}${t.prazo ? ` · prazo ${esc(fmtD(t.prazo, {day:"2-digit", month:"short"}))}${late ? " · atrasada" : ""}` : ""}${t.prioridade ? " · prioridade " + esc(t.prioridade) : ""}</small></li>`; }).join("")}</ul>${d.itens.length > 8 ? `<small class="muted">+${d.itens.length - 8} no Pode Postar</small>` : ""}</div></section>`;
+}
+function escopoEntregueHTML(vc){
+  const cls = envioCls(vc).filter(c => ppIdOf(c)); if (!cls.length) return "";
+  const st = ppGet("entregas"), off = ui.escMes ? 1 : 0, mS = addMonths(firstOfMonth(TODAY), off), mE = endOfMonth(mS);
+  const tabs = `<div class="tabs" role="group">${[0,1].map(i => `<button type="button" data-act="escMes" data-d="${i}" aria-pressed="${off === i}">${esc(monthLabel(addMonths(firstOfMonth(TODAY), i)))}</button>`).join("")}</div>`;
+  const head = `<div class="spread"><div><h2>Escopo × entregue</h2><p class="muted" style="font-size:12px">Posts previstos no escopo do cliente comparados com os conteúdos criados no Pode Postar no mês.</p></div>${tabs}</div>`;
+  if (!st.data) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Carregando os conteúdos do Pode Postar…"}</p></section>`;
+  const rows = cls.map(c => { const it = ppItensDe(c, mS, mE) || [], prev = slotsFor(c, mS, mE).length; return {c, prev, n: it.length, falta: Math.max(0, prev - it.length)}; }).filter(r => r.prev || r.n).sort((a, b) => b.falta - a.falta || a.c.nome.localeCompare(b.c.nome, "pt-BR"));
+  const tot = rows.reduce((s, r) => (s.prev += r.prev, s.n += Math.min(r.n, r.prev), s.f += r.falta, s), {prev:0, n:0, f:0});
+  return `<section class="card">${head}
+    <div class="kpis"><div class="kpi"><b>${tot.prev}</b><span>previstos no escopo</span></div><div class="kpi"><b>${tot.n}</b><span>já criados no Pode Postar</span></div><div class="kpi ${tot.f ? "bad" : ""}"><b>${tot.f}</b><span>faltam criar</span></div><div class="kpi"><b>${rows.filter(r => r.falta).length}</b><span>clientes com falta</span></div></div>
+    <div class="tbw ppcli"><table class="tb"><thead><tr><th>Cliente</th><th class="num">Previsto</th><th class="num">No Pode Postar</th><th class="num">Falta</th><th style="width:32%">Andamento</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.c.nome)}</b></td><td class="num">${r.prev}</td><td class="num">${r.n}</td><td class="num" ${r.falta ? 'style="color:var(--danger);font-weight:700"' : ""}>${r.falta || "—"}</td><td><div class="bar"><i style="width:${r.prev ? Math.min(100, Math.round(r.n / r.prev * 100)) : 100}%"></i></div></td></tr>`).join("")}</tbody></table></div></section>`;
+}
+function ppClienteHTML(c){
+  if (!ppIdOf(c)) return `<div class="empty"><h2>Cliente não ligado ao Pode Postar</h2><p>Este cadastro ainda não tem o cliente correspondente no Pode Postar.</p></div>`;
+  const st = ppGet("cliente", ppIdOf(c)), d = st.data;
+  if (!d) return `<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Carregando os dados do Pode Postar…"}</p>`;
+  const r = d.resumo, k = (v, l, cls) => `<div class="kpi ${cls || ""}"><b>${v}</b><span>${l}</span></div>`, nf = v => typeof v === "number" ? v.toLocaleString("pt-BR") : "—";
+  const quando = x => x ? new Date(x).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"}) : "";
+  const M = d.metricas;
+  return `<div class="kpis k5">${k(r.rascunho, "em rascunho")}${k(r.em_aprovacao, "em aprovação", r.em_aprovacao ? "hot" : "")}${k(r.em_ajuste, "em ajuste")}${k(r.aprovados, "aprovados")}${k(r.atrasados, "atrasados", r.atrasados ? "bad" : "")}</div>
+    <div class="grid2"><div class="rsec"><h3>Próximos conteúdos</h3><ul>${d.proximos.length ? d.proximos.map(x => `<li><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(ppEt(x.etapa)[1])} · ${esc(quando(x.data))}</small></li>`).join("") : `<li><span>Nenhum conteúdo agendado.</span></li>`}</ul></div>
+      <div class="rsec"><h3>Pedidos de ajuste do cliente${d.totalAjustes ? ` · ${d.totalAjustes}` : ""}</h3><ul>${d.ajustes.length ? d.ajustes.map(a => `<li class="al"><span>#${esc(a.numero)} · ${esc(a.titulo)}</span>${a.msgs.map(m => `<small>${esc(m.autor)}${m.em ? " · " + esc(quando(m.em)) : ""}: “${esc(m.texto)}”</small>`).join("") || "<small>Sem comentário escrito.</small>"}</li>`).join("") : `<li class="ok"><span>Nenhum conteúdo em ajuste.</span></li>`}</ul></div></div>
+    <section class="card"><div class="spread"><h2>Métricas dos últimos 90 dias</h2><span class="muted" style="font-size:12px">Posts publicados pelo Pode Postar</span></div>
+    ${!M ? `<p class="muted" style="font-size:12.5px">Sem métricas.</p>` : M.erro ? `<p class="muted" style="font-size:12.5px">${esc(M.erro)}</p>` : `
+      ${(M.redes || []).length ? `<div class="tbw"><table class="tb"><thead><tr><th>Rede</th><th class="num">Posts</th><th class="num">Alcance</th><th class="num">Curtidas</th><th class="num">Comentários</th><th class="num">Salvamentos</th><th class="num">Compart.</th><th class="num">Engaj. médio</th></tr></thead><tbody>${M.redes.map(x => `<tr><td><b>${esc(x.rede)}</b></td><td class="num">${nf(x.posts)}</td><td class="num">${nf(x.alcance)}</td><td class="num">${nf(x.curtidas)}</td><td class="num">${nf(x.comentarios)}</td><td class="num">${nf(x.salvamentos)}</td><td class="num">${nf(x.compartilhamentos)}</td><td class="num">${typeof x.engajamento_medio === "number" ? x.engajamento_medio.toLocaleString("pt-BR") + "%" : "—"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted" style="font-size:12.5px">Nenhum post com métricas no período.</p>`}
+      ${(M.melhores || []).length ? `<div class="rsec"><h3>Melhores posts</h3><ul>${M.melhores.map(x => `<li class="ok"><span>${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.titulo || "Post")}</a>` : esc(x.titulo || "Post")}</span><small>${esc(x.rede)}${x.data ? " · " + esc(fmtD(new Date(x.data), {day:"2-digit", month:"short"})) : ""} · alcance ${nf(x.alcance)} · ${nf(x.curtidas)} curtidas${typeof x.engajamento === "number" ? " · engajamento " + x.engajamento.toLocaleString("pt-BR") + "%" : ""}</small></li>`).join("")}</ul></div>` : ""}
+      ${(M.semHistorico || []).length ? `<p class="muted" style="font-size:12px">Redes conectadas ainda sem histórico: ${esc(M.semHistorico.join(", "))}.</p>` : ""}`}</section>`;
+}
 function ppDashHTML(){
   const st = ui.pp || {};
   if (!st.at && !st.busy) setTimeout(() => ppLoad(), 0);
@@ -2874,7 +2953,8 @@ function inicioHTML(){
   const un = isDir() && ui.unidade === "todas" && S.unidades.length > 1 ? "todas as unidades" : S.unidades.length === 1 ? S.unidades[0].nome : unidade(isDir() && ui.unidade !== "todas" ? ui.unidade : m.unidade).nome;
   return midAlertaHTML() + `<div><div class="eyebrow">${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))} · ${esc(TIMES[T])}</div><h1>${T === "C" ? (queue.length ? `${esc(first)}, <em>${queue.length}</em> ${queue.length === 1 ? "peça está" : "peças estão"} com você` : `Olá, ${esc(first)}`) : `Visão geral · ${esc(un)}`}</h1>${T === "C" ? `<p class="muted" style="font-size:12.5px;margin-top:4px">Os números abaixo contam só as pautas em que você atua.</p>` : ""}</div>
     ${ppDashHTML()}
-    ${(T !== "C" || has("planejamento")) && vc.length ? radarHTML(vc) : ""}
+    ${suaFilaHTML()}
+    ${(T !== "C" || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : ""}
     <section class="card"><div class="spread"><h2>Captações dos próximos 7 dias</h2><button type="button" class="linkbtn" data-view="captacoes">Abrir captações</button></div>${caps.length ? `<div class="list">${caps.map(capLi).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma captação agendada nos próximos 7 dias.</p>`}</section>
     ${T !== "C" ? resumoDiaHTML() : ""}
     ${T !== "C" ? stepsHTML() : ""}`;
@@ -3014,7 +3094,7 @@ function liHTML(p){
    Usa o mesmo campo c.envios[período].revisado; só avisa, não trava o checklist. */
 const ENVIO_COLS = [["pautado","Pautado"],["feito","Feito"],["enviado","Enviado"]];
 const envioCls = vc => vc.filter(c => scopeItems(c).length).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-function envioOf(c){ const k = periodKey(c, nextPeriodStart(c, TODAY)); return {k, m: ((c.envios || {})[k]) || {}}; }
+function envioOf(c){ const k = periodKey(c, nextPeriodStart(c, TODAY)), man = ((c.envios || {})[k]) || {}, auto = envioAuto(c, k); return {k, man, auto, m: Object.assign({}, man, auto ? {pautado: man.pautado || auto.pautado, feito: man.feito || auto.feito, enviado: man.enviado || auto.enviado} : {})}; }
 /* Resumo do dia do Início: sai das marcações do checklist (os relatórios salvos continuam com buildDaily). */
 function envioResumo(u){
   const cls = envioCls(visibleClients().filter(c => c.unidade === u.id)), n = cls.length;
@@ -3058,13 +3138,14 @@ document.addEventListener("change", ev => {
   save(); render();
 });
 function radarHTML(vc){
+  ppGet("entregas");
   const cls = envioCls(vc);
   if (!cls.length) return "";
   const rows = cls.map(c => {
-    const {k, m} = envioOf(c);
-    return `<tr>${ENVIO_COLS.map(([f]) => `<td><div class="envcell"><label class="envck"><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="${f}" ${m[f] ? "checked" : ""}><span>${esc(c.nome)}</span></label>${f === "revisado" && c.drive ? `<a class="envdrv" href="${esc(c.drive)}" target="_blank" rel="noopener" title="Abrir a pasta de ${esc(c.nome)} no Drive" aria-label="Abrir a pasta de ${esc(c.nome)} no Drive">${svgi("drive")}</a>` : ""}</div></td>`).join("")}</tr>`;
+    const {k, m, auto} = envioOf(c), aut = f => auto && auto[f];
+    return `<tr>${ENVIO_COLS.map(([f]) => `<td><div class="envcell"><label class="envck" ${aut(f) ? 'title="Marcado automaticamente pelo Pode Postar"' : ""}><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="${f}" ${m[f] ? "checked" : ""} ${aut(f) ? "disabled" : ""}><span>${esc(c.nome)}</span></label>${f === "pautado" && auto ? `<small class="muted tnum" title="Conteúdos no Pode Postar / previstos no escopo do período" style="font-size:11px;white-space:nowrap">${auto.n}/${auto.prev}</small>` : ""}${f === "revisado" && c.drive ? `<a class="envdrv" href="${esc(c.drive)}" target="_blank" rel="noopener" title="Abrir a pasta de ${esc(c.nome)} no Drive" aria-label="Abrir a pasta de ${esc(c.nome)} no Drive">${svgi("drive")}</a>` : ""}</div></td>`).join("")}</tr>`;
   }).join("");
-  return `<section class="card"><div class="spread"><h2>Próximos envios para aprovação</h2><span class="muted" style="font-size:12px">Marque cada etapa do próximo período de cada cliente</span></div><div class="tbw"><table class="tb envtb"><thead><tr>${ENVIO_COLS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+  return `<section class="card"><div class="spread"><h2>Próximos envios para aprovação</h2><span class="muted" style="font-size:12px">${(ui.ppc || {}).entregas && ui.ppc.entregas.data ? "Marcado sozinho pelo Pode Postar quando possível; o número é conteúdos criados / previstos no escopo" : "Marque cada etapa do próximo período de cada cliente"}</span></div><div class="tbw"><table class="tb envtb"><thead><tr>${ENVIO_COLS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 document.addEventListener("change", ev => {
   const t = ev.target; if (!t.dataset || t.dataset.envio === undefined) return;
@@ -3713,11 +3794,12 @@ function dashHTML(c){
 function hubHTML(){
   const c = S.clientes.find(x => x.id === ui.hubId);
   if (!c) { ui.view = "clientes"; return clientesHTML(); }
-  const tabs = [["geral","Visão geral"],["info","Informações do cliente"],["orient","Orientações"],["materiais","Materiais"],["pecas","Pautas"],["captacoes","Captações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : []),["feedbacks","Feedbacks"]];
+  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["materiais","Materiais"],["pecas","Pautas"],["captacoes","Captações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : []),["feedbacks","Feedbacks"]];
   if (!tabs.some(t => t[0] === ui.hubTab)) ui.hubTab = "geral";
   const edit = canEditClient(c);
   let body = "";
   if (ui.hubTab === "geral") body = visaoGeralCards(c) + dashHTML(c);
+  else if (ui.hubTab === "podepostar") body = ppClienteHTML(c);
   else if (ui.hubTab === "materiais") body = materiaisHTML(c, canEditInfo(c));
   else if (ui.hubTab === "info") body = infoHTML(c, canEditInfo(c));
   else if (ui.hubTab === "orient") body = orientHTML(c, canEditInfo(c));
@@ -4561,7 +4643,8 @@ document.addEventListener("click", async ev => {
     case "confirmGo": { const cf = u.confirm || {}; const n = archivePecas(cf.ids || []); ui.modal = null; ui.tmp = {}; toast(n ? "Pauta excluída: está em Arquivadas." : "Só o planejamento desta pauta pode excluir."); render(); break; }
     case "backupNow": { if (mode !== "db") break; ui.tmp.bkBusy = true; render(); (async () => { try { const {data:{session}} = await sb.auth.getSession(); const r = await fetch("/api/cron-backup", {method:"POST", headers:{authorization:"Bearer " + ((session || {}).access_token || "")}}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Não foi possível fazer o backup."); toast(`Backup feito: ${j.docs} registros salvos.`); } catch(e) { toast(e.message); } ui.tmp.bkBusy = false; render(); })(); break; }
     case "newPeca": ui.tmp = {cid:d.cid}; ui.modal = "newPeca"; fillOverlay(); break;
-    case "ppReload": ppLoad(true); break;
+    case "ppReload": ppLoad(true); ui.ppc = {}; break;
+    case "escMes": ui.escMes = +d.d; render(); break;
     case "planMes": { const n = +d.d; ui.planMes = n ? ym(addMonths(new Date(planMes() + "-01T12:00:00"), n)) : null; render(); break; }
     case "genOpen": ui.tmp = {cid:d.cid, m:d.m}; ui.modal = "gen"; fillOverlay(); break;
     case "newClient": openClientForm(); break;

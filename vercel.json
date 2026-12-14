@@ -1,4 +1,7 @@
 {
+  "functions": {
+    "api/podepostar.js": { "maxDuration": 60 }
+  },
   "rewrites": [
     {
       "source": "/c/:token",
