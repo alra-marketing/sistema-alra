@@ -217,6 +217,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .rad{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--raised)}
 .rad .top{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13px}
 .rad .per{font-size:12px;color:var(--muted)}
+.envtb{table-layout:fixed;width:100%}.envtb td{border-right:1px solid var(--line)}.envtb td:last-child{border-right:0}
+.envck{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px}.envck input{accent-color:var(--accent);width:16px;height:16px;flex:none}.envck input:checked+span{text-decoration:line-through;color:var(--muted)}
 .bar{height:6px;border-radius:99px;background:var(--surface);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
 .dl{font-size:12px;font-weight:700}.dl.late{color:var(--danger)}.dl.soon{color:var(--warn)}.dl.fine{color:var(--muted);font-weight:600}
 .hbar{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:12.5px}
@@ -2806,9 +2808,9 @@ function stackHTML(ps, go){
 function resumoDiaHTML(){
   const units = unitScope().map(id => S.unidades.find(u => u.id === id)).filter(Boolean);
   if (!units.length) return "";
-  return units.map(u => { const r = buildDaily(u, TODAY); return `<section class="card"><div class="spread"><div><div class="eyebrow">Resumo do dia${units.length > 1 ? " · " + esc(u.nome) : ""}</div><h2>${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))}</h2></div><button type="button" class="linkbtn" data-act="dbTab" data-tab="relatorios">Ver relatórios</button></div>
+  return units.map(u => { const r = envioResumo(u); return `<section class="card"><div class="spread"><div><div class="eyebrow">Resumo do dia${units.length > 1 ? " · " + esc(u.nome) : ""}</div><h2>${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))}</h2></div><button type="button" class="linkbtn" data-act="dbTab" data-tab="relatorios">Ver relatórios</button></div>
     <div class="rkpis">${(r.kpis || []).map(k => `<div class="kpi ${k.bad ? "bad" : ""}"><b>${esc(k.n)}</b><span>${esc(k.l)}</span></div>`).join("")}</div>
-    <div class="grid2">${(r.secoes || []).slice(0, 2).map(s => `<div class="rsec"><h3>${esc(s.titulo)}</h3><ul>${(s.itens || []).slice(0, 6).map(i => `<li class="${i.alerta ? "al" : i.bom ? "ok" : ""}">${i.pecaId ? `<button type="button" class="linkbtn" style="padding:0;text-align:left;color:var(--fg)" data-open="${esc(i.pecaId)}">${esc(i.t)}</button>` : `<span>${esc(i.t)}</span>`}${i.sub ? `<small>${esc(i.sub)}</small>` : ""}</li>`).join("")}</ul></div>`).join("")}</div></section>`; }).join("");
+    <div class="grid2">${(r.secoes || []).slice(0, 2).map(s => `<div class="rsec"><h3>${esc(s.titulo)}</h3><ul>${(s.itens || []).map(i => `<li class="${i.alerta ? "al" : i.bom ? "ok" : ""}">${i.pecaId ? `<button type="button" class="linkbtn" style="padding:0;text-align:left;color:var(--fg)" data-open="${esc(i.pecaId)}">${esc(i.t)}</button>` : `<span>${esc(i.t)}</span>`}${i.sub ? `<small>${esc(i.sub)}</small>` : ""}</li>`).join("")}</ul></div>`).join("")}</div></section>`; }).join("");
 }
 function inicioHTML(){
   const m = ME(), T = myTime(), all = S.pecas.filter(canSee), base = T === "C" ? all.filter(involved) : all;
@@ -2955,18 +2957,36 @@ function liHTML(p){
 }
 
 /* ---------- publicação em lista por data ---------- */
-function radarHTML(vc){
-  const cards = vc.filter(c => scopeItems(c).length).map(c => {
-    const k = periodKey(c, nextPeriodStart(c, TODAY)), [a, b] = periodRange(c, k), dl = deadlineOf(c, k);
-    const inP = S.pecas.filter(p => p.clienteId === c.id && pd(p.data) >= a && pd(p.data) <= b);
-    const sent = inP.filter(p => CLIENT_ST.includes(p.status)).length, days = diffDays(dl, TODAY), done = inP.length && sent >= inP.length;
-    const cls = done ? "fine" : days < 0 ? "late" : days <= 2 ? "soon" : "fine";
-    const txt = !inP.length ? (isGenerated(c, a) ? "Sem pautas no período" : "Pautas ainda não geradas") : done ? "Tudo enviado ao cliente" : days < 0 ? `Envio atrasado ${-days} ${-days === 1 ? "dia" : "dias"}` : days === 0 ? "Envio ao cliente vence hoje" : `Enviar até ${fmtD(dl)}`;
-    const needGen = !isGenerated(c, a) && canEditClient(c);
-    return `<div class="rad"><div class="top"><span class="dot" style="background:${esc(c.cor)}"></span>${esc(c.nome)}</div><div class="per">${esc(periodLabel(c, k))} · <span class="tnum">${sent}/${inP.length}</span> com o cliente</div><div class="bar"><i style="width:${inP.length ? Math.round(sent / inP.length * 100) : 0}%"></i></div><div class="spread"><span class="dl ${cls}">${esc(txt)}</span>${needGen ? `<button type="button" class="linkbtn" data-act="genOpen" data-cid="${esc(c.id)}" data-m="${ym(a)}">Gerar pautas</button>` : ""}</div></div>`;
-  }).join("");
-  return cards ? `<section class="card"><div class="spread"><h2>Próximos envios para aprovação</h2><span class="muted" style="font-size:12px">Prazo definido no cadastro de cada cliente</span></div><div class="grid3">${cards}</div></section>` : "";
+/* 14/12/2026: "Próximos envios para aprovação" virou checklist manual por cliente (Pautado · Feito · Enviado).
+   As marcações ficam no cadastro do cliente, em c.envios[período], e recomeçam desmarcadas a cada período. */
+const ENVIO_COLS = [["pautado","Pautado"],["feito","Feito"],["enviado","Enviado"]];
+const envioCls = vc => vc.filter(c => scopeItems(c).length).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+function envioOf(c){ const k = periodKey(c, nextPeriodStart(c, TODAY)); return {k, m: ((c.envios || {})[k]) || {}}; }
+/* Resumo do dia do Início: sai das marcações do checklist (os relatórios salvos continuam com buildDaily). */
+function envioResumo(u){
+  const cls = envioCls(visibleClients().filter(c => c.unidade === u.id)), n = cls.length;
+  const cnt = f => cls.filter(c => envioOf(c).m[f]).length;
+  const falta = c => { const m = envioOf(c).m; return !m.pautado ? "Falta pautar" : !m.feito ? "Falta fazer" : !m.enviado ? "Falta enviar" : ""; };
+  const pend = cls.filter(falta), ok = cls.filter(c => !falta(c));
+  return {kpis: [{n: `${cnt("pautado")}/${n}`, l: "pautados"}, {n: `${cnt("feito")}/${n}`, l: "feitos"}, {n: `${cnt("enviado")}/${n}`, l: "enviados"}, {n: pend.length, l: "pendentes", bad: pend.length > 0}],
+    secoes: [{titulo: "Pendentes", itens: pend.length ? pend.map(c => ({t: c.nome, sub: falta(c), alerta: true})) : [{t: "Nenhuma pendência no checklist", bom: true}]},
+             {titulo: "Enviados", itens: ok.length ? ok.map(c => ({t: c.nome, sub: "Pautado, feito e enviado", bom: true})) : [{t: "Nenhum cliente enviado ainda"}]}]};
 }
+function radarHTML(vc){
+  const cls = envioCls(vc);
+  if (!cls.length) return "";
+  const rows = cls.map(c => {
+    const {k, m} = envioOf(c);
+    return `<tr>${ENVIO_COLS.map(([f]) => `<td><label class="envck"><input type="checkbox" data-envio="${esc(c.id)}" data-ek="${esc(k)}" data-ef="${f}" ${m[f] ? "checked" : ""}><span>${esc(c.nome)}</span></label></td>`).join("")}</tr>`;
+  }).join("");
+  return `<section class="card"><div class="spread"><h2>Próximos envios para aprovação</h2><span class="muted" style="font-size:12px">Marque cada etapa do próximo período de cada cliente</span></div><div class="tbw"><table class="tb envtb"><thead><tr>${ENVIO_COLS.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div></section>`;
+}
+document.addEventListener("change", ev => {
+  const t = ev.target; if (!t.dataset || t.dataset.envio === undefined) return;
+  const c = S.clientes.find(x => x.id === t.dataset.envio); if (!c) return;
+  const e = c.envios = c.envios || {}, m = e[t.dataset.ek] = e[t.dataset.ek] || {};
+  m[t.dataset.ef] = t.checked; save(); render();
+});
 
 /* ================= calendário ================= */
 function filtersHTML(vc, opts){
