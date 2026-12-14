@@ -234,6 +234,8 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .dleg button{border:0;background:none;padding:2px 0;display:inline-flex;align-items:center;gap:6px;color:var(--fg);font-weight:600}
 .dleg button i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .dleg b{font-variant-numeric:tabular-nums}
+.stack span{height:100%;min-width:4px}.dleg span{display:inline-flex;align-items:center;gap:6px;font-weight:600;padding:2px 0}.dleg span i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ppcli{max-height:380px;overflow:auto}.ppcli thead th{position:sticky;top:0;background:var(--surface);z-index:1}
 .mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .mcal .h{font-size:10px;font-weight:700;color:var(--faint);text-align:center;text-transform:uppercase}
 .mc{border:1px solid var(--line);border-radius:8px;min-height:48px;padding:4px 5px;display:flex;flex-direction:column;gap:3px;background:var(--raised);text-align:left}
@@ -2807,6 +2809,54 @@ function stackHTML(ps, go){
   return `<div class="stack" role="group" aria-label="Pautas por etapa">${ORDER.map(k => { const v = cnt(k); return v ? `<button type="button" ${go ? `data-go="pecas" data-sf="${k}"` : ""} style="flex:${v};background:var(--s-${k})" title="${STATUS[k].label}: ${v} de ${n}" aria-label="${STATUS[k].label}: ${v}"></button>` : ""; }).join("")}</div>
     <div class="dleg">${ORDER.map(k => `<button type="button" ${go ? `data-go="pecas" data-sf="${k}"` : ""} ${cnt(k) ? "" : 'disabled style="opacity:.45"'}><i style="background:var(--s-${k})"></i>${STATUS[k].label} <b>${cnt(k)}</b></button>`).join("")}</div>`;
 }
+/* 14/12/2026: o topo do Início (números, Distribuição por etapa e Sua fila) deu lugar ao dashboard do Pode Postar.
+   Os dados vêm de /api/podepostar (servidor, chave PODEPOSTAR_TOKEN na Vercel), com cache de 5 minutos. */
+const PP_ET = [["rascunho","Rascunho","pauta"],["em_aprovacao","Em aprovação","cliente"],["em_ajuste","Em ajuste","ajuste"],["aprovado","Aprovado · a publicar","aprovado"],["publicado","Publicado","publicado"]];
+const ppEt = k => (PP_ET.find(e => e[0] === k) || [k, "Outro", "pausado"]);
+const PP_DEMO = () => ({geradoEm:new Date().toISOString(), periodo:{de:ymd(addDays(TODAY,-7)), ate:ymd(addDays(TODAY,30))}, total:64,
+  status:{rascunho:12, em_aprovacao:18, em_ajuste:3, aprovado:21, publicado:10},
+  dia:{total:5, publicados:2, emAprovacao:2, emAjuste:3, atrasados:4, itens:[{numero:101,titulo:"Dica da semana",cliente:"Academia Pulso",etapa:"publicado",formato:"estatico",data:new Date().toISOString()},{numero:102,titulo:"Bastidores",cliente:"Café Bruma",etapa:"em_aprovacao",formato:"story",data:new Date().toISOString(),atrasado:true},{numero:103,titulo:"Promoção do mês",cliente:"Clínica Aurora",etapa:"aprovado",formato:"carrossel",data:new Date().toISOString()}]},
+  recentes:[{numero:98,titulo:"Depoimento de cliente",cliente:"Academia Pulso",etapa:"publicado",formato:"reels",data:new Date(Date.now()-3600e3).toISOString()},{numero:97,titulo:"Evento de sábado",cliente:"Café Bruma",etapa:"publicado",formato:"estatico",data:new Date(Date.now()-86400e3).toISOString()}],
+  clientes:[{cliente:"Café Bruma",total:22,atrasados:3,rascunho:4,em_aprovacao:8,aprovado:6,publicado:4},{cliente:"Academia Pulso",total:24,atrasados:1,rascunho:5,em_aprovacao:6,em_ajuste:3,aprovado:7,publicado:3},{cliente:"Clínica Aurora",total:18,atrasados:0,rascunho:3,em_aprovacao:4,aprovado:8,publicado:3}]});
+async function ppLoad(force){
+  const st = ui.pp = ui.pp || {};
+  if (st.busy || (!force && st.at && Date.now() - st.at < 5 * 60000)) return;
+  st.busy = true; st.err = null;
+  try {
+    if (mode === "demo") st.data = PP_DEMO();
+    else if (mode !== "db" || !sb) throw new Error("O dashboard do Pode Postar aparece no sistema publicado.");
+    else {
+      const {data:{session}} = await sb.auth.getSession();
+      const r = await fetch("/api/podepostar" + (force ? "?novo=1" : ""), {headers:{authorization:"Bearer " + ((session || {}).access_token || "")}});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "Não foi possível ler o Pode Postar.");
+      st.data = j;
+    }
+  } catch(e) { st.err = e.message; }
+  st.busy = false; st.at = Date.now();
+  if (ui.view === "inicio") render();
+}
+function ppDashHTML(){
+  const st = ui.pp || {};
+  if (!st.at && !st.busy) setTimeout(() => ppLoad(), 0);
+  const d = st.data, hora = x => new Date(x).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit", timeZone:"America/Sao_Paulo"});
+  const quando = x => { const t = new Date(x), dd = ymd(t) === ymd(TODAY) ? "hoje" : fmtD(t, {day:"2-digit", month:"short"}); return `${dd} · ${hora(x)}`; };
+  const head = `<div class="spread"><div><div class="eyebrow">Pode Postar</div><h2 style="margin:0">Dashboard de conteúdo</h2></div><div class="row">${d ? `<span class="muted" style="font-size:12px">Atualizado às ${esc(hora(d.geradoEm))}</span>` : ""}<button type="button" class="btn sm" data-act="ppReload" ${st.busy ? "disabled" : ""}>${st.busy ? "Atualizando…" : "Atualizar"}</button></div></div>`;
+  if (!d) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Carregando os dados do Pode Postar…"}</p></section>`;
+  const li = x => { const e = ppEt(x.etapa); return `<li class="${x.atrasado ? "al" : x.etapa === "publicado" ? "ok" : ""}"><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(x.cliente)} · ${esc(e[1])} · ${esc(quando(x.data))}${x.atrasado ? " · atrasado" : ""}</small></li>`; };
+  const n = d.total || 0, cnt = k => (d.status || {})[k] || 0;
+  const k = (v, l, cls) => `<div class="kpi ${cls || ""}"><b>${v}</b><span>${l}</span></div>`;
+  return `${st.err ? `<div class="banner"><div><b>Não foi possível atualizar o Pode Postar</b><p class="muted" style="font-size:12.5px">${esc(st.err)} Mostrando os últimos dados lidos.</p></div></div>` : ""}
+  <section class="card">${head}
+    <div class="kpis k5">${k(d.dia.total, "conteúdos para hoje")}${k(d.dia.publicados, "publicados hoje")}${k(cnt("em_aprovacao"), "em aprovação", cnt("em_aprovacao") ? "hot" : "")}${k(d.dia.emAjuste, "em ajuste")}${k(d.dia.atrasados, "atrasados", d.dia.atrasados ? "bad" : "")}</div>
+    <div class="grid2"><div class="rsec"><h3>Resumo do dia</h3><ul>${d.dia.itens.length ? d.dia.itens.map(li).join("") : `<li><span>Nenhum conteúdo marcado para hoje.</span></li>`}</ul>${d.dia.total > d.dia.itens.length ? `<small class="muted">+${d.dia.total - d.dia.itens.length} para hoje no Pode Postar</small>` : ""}</div>
+      <div class="rsec"><h3>Atividades recentes · últimas publicações</h3><ul>${(d.recentes || []).length ? d.recentes.map(li).join("") : `<li><span>Nenhuma publicação recente.</span></li>`}</ul></div></div></section>
+  <section class="card"><div class="spread"><h2>Status dos conteúdos</h2><span class="muted tnum" style="font-size:12px">${n} conteúdos de ${esc(fmtD(d.periodo.de, {day:"2-digit", month:"short"}))} a ${esc(fmtD(d.periodo.ate, {day:"2-digit", month:"short"}))}</span></div>
+    ${n ? `<div class="stack" role="img" aria-label="Conteúdos por status">${PP_ET.map(([s, l, c]) => cnt(s) ? `<span style="flex:${cnt(s)};background:var(--s-${c})" title="${l}: ${cnt(s)} de ${n}"></span>` : "").join("")}</div>
+    <div class="dleg">${PP_ET.map(([s, l, c]) => `<span ${cnt(s) ? "" : 'style="opacity:.45"'}><i style="background:var(--s-${c})"></i>${l} <b>${cnt(s)}</b></span>`).join("")}</div>
+    <div class="tbw ppcli"><table class="tb"><thead><tr><th>Cliente</th>${PP_ET.map(e => `<th class="num">${e[1]}</th>`).join("")}<th class="num">Atrasados</th></tr></thead><tbody>${(d.clientes || []).map(c => `<tr><td><b>${esc(c.cliente)}</b></td>${PP_ET.map(e => `<td class="num">${c[e[0]] || 0}</td>`).join("")}<td class="num" ${c.atrasados ? 'style="color:var(--danger);font-weight:700"' : ""}>${c.atrasados || 0}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted" style="font-size:12.5px">Nenhum conteúdo no período.</p>`}
+  </section>`;
+}
 function resumoDiaHTML(){
   const units = unitScope().map(id => S.unidades.find(u => u.id === id)).filter(Boolean);
   if (!units.length) return "";
@@ -2822,9 +2872,7 @@ function inicioHTML(){
   const caps = S.captacoes.filter(x => (x.resp === ui.me || (T !== "C" && headOfUnit(cli(x.clienteId).unidade))) && !["Realizada","Cancelada"].includes(x.status) && diffDays(pd(x.data), TODAY) >= 0 && diffDays(pd(x.data), TODAY) <= 7).sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
   const un = isDir() && ui.unidade === "todas" && S.unidades.length > 1 ? "todas as unidades" : S.unidades.length === 1 ? S.unidades[0].nome : unidade(isDir() && ui.unidade !== "todas" ? ui.unidade : m.unidade).nome;
   return midAlertaHTML() + `<div><div class="eyebrow">${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))} · ${esc(TIMES[T])}</div><h1>${T === "C" ? (queue.length ? `${esc(first)}, <em>${queue.length}</em> ${queue.length === 1 ? "peça está" : "peças estão"} com você` : `Olá, ${esc(first)}`) : `Visão geral · ${esc(un)}`}</h1>${T === "C" ? `<p class="muted" style="font-size:12.5px;margin-top:4px">Os números abaixo contam só as pautas em que você atua.</p>` : ""}</div>
-    <div class="kpis k5">${k(andamento.length, "em andamento", "", 'data-go="pecas" data-sf="todas"')}${k(late.length, "atrasadas", late.length ? "bad" : "", 'data-go="pecas" data-sf="todas"')}${k(comCli.length, "com o cliente", comCli.length ? "hot" : "", 'data-go="pecas" data-sf="cliente"')}${k(ajuste.length, "em ajuste", "", 'data-go="pecas" data-sf="ajuste"')}${k(hoje.length, "para publicar hoje", hoje.length ? "hot" : "", T === "C" ? 'data-go="pecas" data-sf="aprovado"' : 'data-go="publicacao"')}</div>
-    <div class="grid2"><section class="card"><div class="spread"><h2>Distribuição por etapa</h2><span class="muted tnum" style="font-size:12px">${base.length} pautas</span></div>${stackHTML(base, true)}</section>
-      <section class="card"><div class="spread"><h2>Sua fila</h2>${queue.length ? `<button type="button" class="linkbtn" data-go="pecas" data-sf="minha">Ver no Kanban</button>` : ""}</div>${queue.length ? `<div class="list">${queue.slice(0, 6).map(liHTML).join("")}</div>${queue.length > 6 ? `<span class="muted" style="font-size:12px">+${queue.length - 6} na sua fila</span>` : ""}` : `<p class="muted" style="font-size:12.5px">Quando uma peça chegar na sua etapa, ela aparece aqui.</p>`}</section></div>
+    ${ppDashHTML()}
     ${(T !== "C" || has("planejamento")) && vc.length ? radarHTML(vc) : ""}
     <section class="card"><div class="spread"><h2>Captações dos próximos 7 dias</h2><button type="button" class="linkbtn" data-view="captacoes">Abrir captações</button></div>${caps.length ? `<div class="list">${caps.map(capLi).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma captação agendada nos próximos 7 dias.</p>`}</section>
     ${T !== "C" ? resumoDiaHTML() : ""}
@@ -4487,6 +4535,7 @@ document.addEventListener("click", async ev => {
     case "confirmGo": { const cf = u.confirm || {}; const n = archivePecas(cf.ids || []); ui.modal = null; ui.tmp = {}; toast(n ? "Pauta excluída: está em Arquivadas." : "Só o planejamento desta pauta pode excluir."); render(); break; }
     case "backupNow": { if (mode !== "db") break; ui.tmp.bkBusy = true; render(); (async () => { try { const {data:{session}} = await sb.auth.getSession(); const r = await fetch("/api/cron-backup", {method:"POST", headers:{authorization:"Bearer " + ((session || {}).access_token || "")}}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Não foi possível fazer o backup."); toast(`Backup feito: ${j.docs} registros salvos.`); } catch(e) { toast(e.message); } ui.tmp.bkBusy = false; render(); })(); break; }
     case "newPeca": ui.tmp = {cid:d.cid}; ui.modal = "newPeca"; fillOverlay(); break;
+    case "ppReload": ppLoad(true); break;
     case "genOpen": ui.tmp = {cid:d.cid, m:d.m}; ui.modal = "gen"; fillOverlay(); break;
     case "newClient": openClientForm(); break;
     case "editClient": { const c = cli(ui.hubId); const cd = Object.assign(JSON.parse(JSON.stringify(c)), {_exists:true}); cd.regras = cd.regras || {}; cd.contato = cd.contato || {nome:""}; cd.squad = Object.assign({planejamento:[], producao:[], social:[], atendimento:[], trafego:[]}, cd.squad); cd.escopo = fillEscopo(cd.escopo); ui.tmp = {cd}; ui.modal = "client"; fillOverlay(); break; }
