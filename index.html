@@ -2501,7 +2501,7 @@ window.addEventListener("beforeunload", ev => { if (ui.mp && ui.mp.dirty && ui.v
 
 /* 14/12/2026: Pauta da equipe, Calendário, Aprovações e Publicações saíram do menu (o conteúdo foi para o Pode Postar).
    Código e dados continuam guardados: para voltar a mostrar uma seção, tire o nome dela de OCULTAS. */
-const OCULTAS = ["equipePauta","calendario","aprovacoes","publicacao"];
+const OCULTAS = ["equipePauta","calendario","aprovacoes","publicacao","pecas"]; // 14/12/2026: Kanban também saiu do menu
 function navItems(){
   const it = [["inicio","Início"],["equipePauta","Pauta da equipe"],["pecas","Kanban"],["planilhas","Revisão de planilhas"],["calendario","Calendário"],["aprovacoes","Aprovações"]];
   if (timeAtLeast("B")) it.push(["publicacao","Publicações"]);
