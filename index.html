@@ -1369,7 +1369,7 @@ function notifyIncoming(){
 
 /* ================= migração de versões anteriores ================= */
 const fr = (on, freq) => ({on, dias:[], freq: freq || "semanal"});
-const blankEscopo = () => ({meta:{instagram:false, facebook:false, feed:fr(true), stories:fr(false)}, tiktok:{on:false, video:fr(true)}, youtube:{on:false, video:fr(false), shorts:fr(false)}, linkedin:{on:false, post:fr(false), artigo:fr(false), newsletter:fr(false, "quinzenal")}, blog:{on:false, post:fr(true)}, captacao:{on:false, freq:"mensal", obs:""}, reuniao:{on:false, freq:"mensal", obs:"", resp:""}, trafego:{on:false, obs:""}, estrategico:{on:false, obs:""}});
+const blankEscopo = () => ({meta:{instagram:false, facebook:false, feed:fr(true), reels:fr(false), stories:fr(false)}, tiktok:{on:false, video:fr(true)}, youtube:{on:false, video:fr(false), shorts:fr(false)}, linkedin:{on:false, post:fr(false), artigo:fr(false), newsletter:fr(false, "quinzenal")}, blog:{on:false, post:fr(true)}, captacao:{on:false, freq:"mensal", obs:""}, reuniao:{on:false, freq:"mensal", obs:"", resp:""}, trafego:{on:false, obs:""}, estrategico:{on:false, obs:""}});
 function fillEscopo(e){
   const b = blankEscopo(), out = Object.assign({}, b, e || {});
   Object.keys(b).forEach(k => { out[k] = Object.assign({}, b[k], (e || {})[k] || {}); });
@@ -1515,7 +1515,7 @@ function scopeItems(c){
   const e = fillEscopo(c.escopo), out = [];
   const add = (tipo, f, redes) => { if (f && f.on !== false && (f.dias || []).length) out.push({tipo, dias:f.dias.map(Number), freq:f.freq || "semanal", redes}); };
   const mr = metaRedes(c);
-  if (mr.length) { add("feed", e.meta.feed, mr); if (e.meta.stories && e.meta.stories.on) add("stories", e.meta.stories, mr); }
+  if (mr.length) { add("feed", e.meta.feed, mr); if (e.meta.reels && e.meta.reels.on) add("reels", e.meta.reels, mr); if (e.meta.stories && e.meta.stories.on) add("stories", e.meta.stories, mr); }
   if (e.tiktok.on) add("tiktok", e.tiktok.video, ["TikTok"]);
   if (e.youtube.on) { if (e.youtube.video.on) add("youtube", e.youtube.video, ["YouTube"]); if (e.youtube.shorts.on) add("shorts", e.youtube.shorts, ["YouTube"]); }
   if (e.linkedin.on) { ["post","artigo","newsletter"].forEach(k => { if (e.linkedin[k].on) add(k === "post" ? "li_post" : k, e.linkedin[k], ["LinkedIn"]); }); }
@@ -1540,7 +1540,7 @@ function scopeSummary(c){
   const e = fillEscopo(c.escopo), lines = [];
   const dtxt = f => { const d = (f.dias || []).map(Number).sort((a,b) => ((a+6)%7) - ((b+6)%7)); const dd = d.length === 7 ? "todos os dias" : d.join() === "1,2,3,4,5" ? "seg a sex" : d.map(x => WD[x].toLowerCase()).join(", "); return (dd || "dias não definidos") + (f.freq && f.freq !== "semanal" ? " · " + FREQ[f.freq].toLowerCase() : ""); };
   const mr = metaRedes(c);
-  if (mr.length) { lines.push([mr.join(" + "), "Feed · " + dtxt(e.meta.feed)]); if (e.meta.stories.on) lines.push([mr.join(" + "), "Stories · " + dtxt(e.meta.stories)]); }
+  if (mr.length) { lines.push([mr.join(" + "), "Feed · " + dtxt(e.meta.feed)]); if (e.meta.reels && e.meta.reels.on) lines.push([mr.join(" + "), "Reels · " + dtxt(e.meta.reels)]); if (e.meta.stories.on) lines.push([mr.join(" + "), "Stories · " + dtxt(e.meta.stories)]); }
   if (e.tiktok.on) lines.push(["TikTok", "Vídeos · " + dtxt(e.tiktok.video)]);
   if (e.youtube.on) { if (e.youtube.video.on) lines.push(["YouTube", "Vídeo na íntegra · " + dtxt(e.youtube.video)]); if (e.youtube.shorts.on) lines.push(["YouTube", "Shorts · " + dtxt(e.youtube.shorts)]); }
   if (e.linkedin.on) [["post","Post"],["artigo","Artigo"],["newsletter","Newsletter"]].forEach(([k, l]) => { if (e.linkedin[k].on) lines.push(["LinkedIn", l + " · " + dtxt(e.linkedin[k])]); });
@@ -3956,7 +3956,7 @@ function clientesHTML(){
   const vc = allClients().slice().sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")), q = normTxt(ui.cq), mine = new Set(visibleClients().map(c => c.id));
   return `<div class="spread"><div><div class="eyebrow">Carteira ${isDir() && ui.unidade === "todas" ? "da rede" : "da unidade"}</div><h1>Clientes</h1></div>${isHead() ? `<button type="button" class="btn primary" data-act="newClient">+ Novo cliente</button>` : ""}</div>
     ${vc.length ? `<div class="row"><label class="selw" style="flex:1;max-width:420px"><span>Pesquisar cliente</span><input class="inp" type="search" id="cliQ" placeholder="Digite o nome do cliente…" value="${esc(ui.cq || "")}" autocomplete="off"></label><span class="muted" id="cliQn" style="font-size:12.5px;align-self:flex-end;padding-bottom:9px">${vc.filter(c => !q || normTxt(c.nome).includes(q)).length} de ${vc.length}</span></div>` : ""}
-    ${vc.length ? `<div class="grid2" id="cliGrid">${vc.map(c => { const ps = S.pecas.filter(p => p.clienteId === c.id); const sq = [...new Set(Object.values(c.squad || {}).flat())]; return `<button type="button" class="ccard" data-hub="${esc(c.id)}" data-nome="${esc(normTxt(c.nome))}" ${q && !normTxt(c.nome).includes(q) ? "hidden" : ""}><div class="spread"><h3><span class="dot" style="background:${esc(c.cor)};width:11px;height:11px"></span>${esc(c.nome)}</h3><span class="pill ${c.status === "Ativo" ? "t-ok" : "t-warn"}">${esc(c.status || "Ativo")}</span></div><div class="row" style="font-size:12px;color:var(--muted);gap:4px 12px">${c.categoria ? `<span>${esc(c.categoria)}</span>` : ""}${c.segmento ? `<span>${esc(c.segmento)}</span>` : ""}<span>Aprovação ${c.aprovacao === "semanal" ? "semanal" : "mensal"}</span></div><div style="font-size:12.5px;display:flex;flex-direction:column;gap:2px">${scopeSummary(c).map(([n, t]) => `<div><b>${esc(n)}</b> <span class="muted">· ${esc(t)}</span></div>`).join("") || `<span class="muted">Escopo não definido</span>`}</div><div class="spread"><span class="avs">${sq.map(id => av(id, 26)).join("") || `<span class="muted" style="font-size:12px">Equipe não definida</span>`}</span><span class="muted" style="font-size:12px"><b style="color:var(--fg)">${ps.filter(p => p.status === "cliente").length}</b> com o cliente · <b style="color:var(--fg)">${ps.filter(p => ["pauta","producao","revisao","ajuste"].includes(p.status)).length}</b> em andamento</span></div></button>`; }).join("")}</div>` : noClients()}`;
+    ${vc.length ? `<div class="grid2" id="cliGrid">${vc.map(c => { const ps = S.pecas.filter(p => p.clienteId === c.id); const sq = [...new Set(Object.values(c.squad || {}).flat())]; return `<button type="button" class="ccard" data-hub="${esc(c.id)}" data-nome="${esc(normTxt(c.nome))}" ${q && !normTxt(c.nome).includes(q) ? "hidden" : ""}><div class="spread"><h3><span class="dot" style="background:${esc(c.cor)};width:11px;height:11px"></span>${esc(c.nome)}</h3><span class="row" style="gap:6px">${ehProjeto(c) ? `<span class="pill t-info">Serviço único</span>` : ""}<span class="pill ${c.status === "Ativo" ? "t-ok" : "t-warn"}">${esc(c.status || "Ativo")}</span></span></div><div class="row" style="font-size:12px;color:var(--muted);gap:4px 12px">${c.categoria ? `<span>${esc(c.categoria)}</span>` : ""}${c.segmento ? `<span>${esc(c.segmento)}</span>` : ""}${ehProjeto(c) ? "" : `<span>Contrato padrão · aprovação ${c.aprovacao === "semanal" ? "semanal" : "mensal"}</span>`}</div><div style="font-size:12.5px;display:flex;flex-direction:column;gap:2px">${scopeSummary(c).map(([n, t]) => `<div><b>${esc(n)}</b> <span class="muted">· ${esc(t)}</span></div>`).join("") || `<span class="muted">Escopo não definido</span>`}</div><div class="spread"><span class="avs">${sq.map(id => av(id, 26)).join("") || `<span class="muted" style="font-size:12px">Equipe não definida</span>`}</span><span class="muted" style="font-size:12px"><b style="color:var(--fg)">${ps.filter(p => p.status === "cliente").length}</b> com o cliente · <b style="color:var(--fg)">${ps.filter(p => ["pauta","producao","revisao","ajuste"].includes(p.status)).length}</b> em andamento</span></div></button>`; }).join("")}</div>` : noClients()}`;
 }
 function dashHTML(c){
   const mS = firstOfMonth(TODAY), mE = endOfMonth(TODAY);
@@ -4015,7 +4015,23 @@ const ENTRADA = [
   {sec:"Para terminar", itens:[
     {id:"conferir", t:"Rodar a conferência (conferir.py) para checar se está tudo ligado"}]}
 ];
-const entradaItens = c => ENTRADA.filter(g => !g.so || g.so(c)).flatMap(g => g.itens);
+const ENTRADA_UNICO = [
+  {sec:"1. Sistema Alra", itens:[
+    {id:"ativo", t:"Cadastrar o cliente como Ativo", auto:c => (c.status || "Ativo") === "Ativo"},
+    {id:"segmento", t:"Segmento preenchido", auto:c => !!String(c.segmento || "").trim()},
+    {id:"contato", t:"Contato com nome e WhatsApp", auto:c => !!((c.contato || {}).nome && (c.contato || {}).whatsapp)},
+    {id:"drive", t:"Link da pasta do Drive", auto:c => !!c.drive},
+    {id:"projeto", t:"Serviço definido: nome, entregáveis e data de entrega", auto:c => !!((c.projeto || {}).nome && (c.projeto || {}).fim)},
+    {id:"squad", t:"Responsáveis pelo serviço no squad", auto:c => Object.values(c.squad || {}).flat().length > 0}]},
+  {sec:"2. Google Drive", itens:[
+    {id:"pastas", t:"Criar a pasta do cliente com as subpastas do serviço (ex.: CRIAÇÃO e ARQUIVOS FINAIS)"}]},
+  {sec:"3. Entrega", itens:[
+    {id:"briefing", t:"Briefing do serviço respondido pelo cliente"},
+    {id:"entrega", t:"Serviço entregue e aprovado pelo cliente"},
+    {id:"encerrar", t:"Mudar o status para Encerrado depois da entrega (ou para contrato padrão, se virar recorrente)"}]}
+];
+const entradaGrupos = c => (ehProjeto(c) ? ENTRADA_UNICO : ENTRADA).filter(g => !g.so || g.so(c));
+const entradaItens = c => entradaGrupos(c).flatMap(g => g.itens);
 const entradaOk = (c, it) => it.auto ? !!it.auto(c) : !!((c.entrada || {})[it.id] || {}).ok;
 const entradaProg = c => { const l = entradaItens(c); return {n: l.filter(it => entradaOk(c, it)).length, t: l.length}; };
 /* Dados básicos que costumam faltar no cadastro: dá para preencher aqui mesmo (salva ao sair do campo). */
@@ -4023,7 +4039,7 @@ function entradaDadosHTML(c, pode){
   const ct = c.contato || {}, f = (id, l, v, ph, tipo) => `<div class="field"><label for="ent-${id}">${l}</label><input class="inp" id="ent-${id}" data-entf="${id}" data-cid="${esc(c.id)}" type="${tipo || "text"}" value="${esc(v == null ? "" : v)}" placeholder="${esc(ph || "")}" ${pode ? "" : "disabled"}></div>`;
   return `<div class="rsec"><h3>Dados do cadastro · preencha aqui o que faltou</h3><div class="form entf">
     <div class="field"><label for="ent-status">Status</label><select class="inp" id="ent-status" data-entf="status" data-cid="${esc(c.id)}" ${pode ? "" : "disabled"}>${["Em onboarding","Ativo","Aguardando material","Pausado","Encerrado"].map(x => `<option ${(c.status || "Ativo") === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
-    ${f("segmento", "Segmento", c.segmento, "Ex.: Odontologia")}${f("contatoNome", "Contato (nome)", ct.nome, "Quem aprova")}${f("whatsapp", "WhatsApp do contato", ct.whatsapp, "(51) 99999-9999", "tel")}${f("drive", "Link da pasta do Drive", c.drive, "https://drive.google.com/drive/folders/…", "url")}${f("antecedencia", "Antecedência (dias)", c.antecedencia, "7", "number")}
+    ${f("segmento", "Segmento", c.segmento, "Ex.: Odontologia")}${f("contatoNome", "Contato (nome)", ct.nome, "Quem aprova")}${f("whatsapp", "WhatsApp do contato", ct.whatsapp, "(51) 99999-9999", "tel")}${f("drive", "Link da pasta do Drive", c.drive, "https://drive.google.com/drive/folders/…", "url")}${ehProjeto(c) ? "" : f("antecedencia", "Antecedência (dias)", c.antecedencia, "7", "number")}
   </div>${pode ? "" : `<p class="muted" style="font-size:12px">Só a gestão e o planejamento editam.</p>`}</div>`;
 }
 document.addEventListener("change", ev => {
@@ -4056,16 +4072,17 @@ function entradaHTML(c){
   const serv = [e.trafego.on && "Tráfego", e.captacao.on && "Captação", e.reuniao.on && "Reunião"].filter(Boolean);
   const video = [e.tiktok.on && freq(e.tiktok.video) && "TikTok " + freq(e.tiktok.video), e.youtube.on && freq(e.youtube.video) && "YouTube " + freq(e.youtube.video), e.youtube.on && freq(e.youtube.shorts) && "Shorts " + freq(e.youtube.shorts)].filter(Boolean);
   const v = (l, x) => x ? `<b>${esc(x)}</b>` : `<span style="color:var(--danger);font-weight:700">Falta</span>`;
-  const ficha = [["Quais redes", redes.join(", ")], ["Serviços", serv.join(", ") || "Nenhum (só conteúdo)"], ["Feed", freq(e.meta.feed)], ["Reels / vídeos", video.join(" · ") || "Sem campo próprio no escopo: anote no cadastro"], ["Responsável do Planejamento", nomesPapel(c, "planejamento").join(", ")], ["Responsável da Criação", nomesPapel(c, "design").join(", ")], ["Responsável do Audiovisual", nomesPapel(c, "audiovisual").join(", ")]];
+  const pj = c.projeto || {};
+  const ficha = ehProjeto(c) ? [["Tipo de contrato", "Serviço único"], ["Serviço", pj.nome], ["Entregáveis", pj.entregaveis], ["Início", pj.inicio ? fmtD(pj.inicio, {day:"2-digit", month:"short", year:"numeric"}) : ""], ["Entrega final", pj.fim ? fmtD(pj.fim, {day:"2-digit", month:"short", year:"numeric"}) : ""], ["Responsáveis", Object.values(c.squad || {}).flat().map(id => (person(id) || {}).nome).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(", ")]] : [["Tipo de contrato", "Contrato padrão (recorrente)"], ["Quais redes", redes.join(", ")], ["Serviços", serv.join(", ") || "Nenhum (só conteúdo)"], ["Feed", freq(e.meta.feed)], ["Reels", freq(e.meta.reels)], ["Outros vídeos", video.join(" · ") || "Nenhum"], ["Responsável do Planejamento", nomesPapel(c, "planejamento").join(", ")], ["Responsável da Criação", nomesPapel(c, "design").join(", ")], ["Responsável do Audiovisual", nomesPapel(c, "audiovisual").join(", ")]];
   const quando = x => new Date(x).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
   const item = it => { const ok = entradaOk(c, it), m = (c.entrada || {})[it.id] || {};
     return `<li class="ckit ${ok ? "ok" : ""}"><label class="envck" ${it.auto ? 'title="Confere sozinho pelo cadastro"' : ""}><input type="checkbox" ${ok ? "checked" : ""} ${it.auto || !pode ? "disabled" : ""} data-entrada="${esc(c.id)}" data-ei="${it.id}"><span>${esc(it.t)}</span></label>
       <small>${it.auto ? (ok ? "Confere sozinho pelo cadastro" : (it.dica || "Preencha em Informações do cliente ou em Editar cadastro e escopo")) : m.ok && m.por ? `${esc((person(m.por) || {}).nome ? person(m.por).nome.split(" ")[0] : "")} · ${esc(quando(m.em))}` : ""}${it.quem ? `${it.auto || (m.ok && m.por) ? " · " : ""}Responsável: ${esc(it.quem)}` : ""}</small></li>`; };
-  return `<div class="card"><div class="spread"><div><div class="eyebrow">Cliente novo</div><h2>Checklist de entrada · ${pr.n} de ${pr.t}</h2></div>${canEditClient(c) ? `<button type="button" class="btn sm" data-act="editClient" data-cid="${esc(c.id)}">Editar cadastro e escopo</button>` : ""}</div>
+  return `<div class="card"><div class="spread"><div><div class="eyebrow">Cliente novo · ${ehProjeto(c) ? "serviço único" : "contrato padrão"}</div><h2>Checklist de entrada · ${pr.n} de ${pr.t}</h2></div>${canEditClient(c) ? `<button type="button" class="btn sm" data-act="editClient" data-cid="${esc(c.id)}">Editar cadastro e escopo</button>` : ""}</div>
     <div class="bar"><i style="width:${pr.t ? Math.round(pr.n / pr.t * 100) : 0}%"></i></div>
     <div class="banner" style="border-color:var(--warn);background:var(--warn-soft)"><div><b>Siga na ordem. O nome do cliente tem que ser IGUAL no Sistema Alra, no Pode Postar e nos grupos dos quadros.</b><p class="muted" style="font-size:12.5px">As automações (tarefas, conteúdos etc.) dependem dessas informações completas. Nome aqui: <b>${esc(c.nome)}</b>.</p></div></div>
     ${entradaDadosHTML(c, pode)}
-    <div class="grid2" style="align-items:start"><div class="ckcol">${ENTRADA.filter(g => !g.so || g.so(c)).map(g => `<div class="rsec"><h3>${esc(g.sec)}</h3><ul class="ckl">${g.itens.map(item).join("")}</ul></div>`).join("")}</div>
+    <div class="grid2" style="align-items:start"><div class="ckcol">${entradaGrupos(c).map(g => `<div class="rsec"><h3>${esc(g.sec)}</h3><ul class="ckl">${g.itens.map(item).join("")}</ul></div>`).join("")}</div>
       <div class="rsec"><h3>Ficha para as automações</h3><dl class="ckf">${ficha.map(([l, x]) => `<dt>${esc(l)}</dt><dd>${v(l, x)}</dd>`).join("")}</dl><p class="muted" style="font-size:11.5px;margin-top:8px">Vem do cadastro e do escopo do cliente. "Falta" aparece quando a informação não está preenchida.</p></div></div></div>`;
 }
 document.addEventListener("change", ev => {
@@ -4499,7 +4516,7 @@ function escopoFormHTML(d){
   return `      <div class="eyebrow">3 · Redes e escopo</div>
       <p class="muted" style="font-size:12.5px;margin-top:-6px">Marque as redes. As opções de cada uma abrem logo abaixo.</p>
       <div class="netpick">${net("meta.instagram", "Instagram", e.meta.instagram)}${net("meta.facebook", "Facebook", e.meta.facebook)}${net("tiktok.on", "TikTok", e.tiktok.on)}${net("youtube.on", "YouTube", e.youtube.on)}${net("linkedin.on", "LinkedIn", e.linkedin.on)}${net("blog.on", "Blog", e.blog.on)}<label class="nettraf"><input type="checkbox" data-sc="trafego.on" ${e.trafego.on ? "checked" : ""}> Tráfego pago</label><label class="nettraf"><input type="checkbox" data-sc="estrategico.on" ${e.estrategico.on ? "checked" : ""}> Planejamento estratégico</label></div>
-      ${meta ? `<div class="npanel"><b>Instagram e Facebook <span class="hint">· mesma peça, mesma aprovação</span></b>${freqRow("meta.feed", "Feed", e.meta.feed, false)}${freqRow("meta.stories", "Stories", e.meta.stories, true)}</div>` : ""}
+      ${meta ? `<div class="npanel"><b>Instagram e Facebook <span class="hint">· mesma peça, mesma aprovação</span></b>${freqRow("meta.feed", "Feed", e.meta.feed, false)}${freqRow("meta.reels", "Reels", e.meta.reels || {on:false, dias:[], freq:"semanal"}, true)}${freqRow("meta.stories", "Stories", e.meta.stories, true)}</div>` : ""}
       ${e.tiktok.on ? `<div class="npanel"><b>TikTok</b>${freqRow("tiktok.video", "Vídeos", e.tiktok.video, false)}</div>` : ""}
       ${e.youtube.on ? `<div class="npanel"><b>YouTube</b>${freqRow("youtube.video", "Vídeo na íntegra (público)", e.youtube.video, true)}${freqRow("youtube.shorts", "YouTube Shorts", e.youtube.shorts, true)}</div>` : ""}
       ${e.linkedin.on ? `<div class="npanel"><b>LinkedIn</b>${freqRow("linkedin.post", "Post", e.linkedin.post, true)}${freqRow("linkedin.artigo", "Artigo", e.linkedin.artigo, true)}${freqRow("linkedin.newsletter", "Newsletter", e.linkedin.newsletter, true)}</div>` : ""}
@@ -4528,7 +4545,7 @@ function clientFormHTML(){
   return `<div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="cfT"><div class="m-head"><h2 id="cfT">${isNew ? "Novo cliente" : "Editar " + esc(d.nome)}</h2><button type="button" class="x" data-act="close" aria-label="Fechar">×</button></div>
     <form class="m-body" id="cfForm" novalidate>
       <div class="eyebrow">Tipo de cliente</div>
-      <div class="seg tipocli"><label><input type="radio" name="cftipo" value="recorrente" ${d.tipo !== "projeto" ? "checked" : ""}> <b>Recorrente</b> <span class="hint">· escopo mensal, pautas todo mês</span></label><label><input type="radio" name="cftipo" value="projeto" ${d.tipo === "projeto" ? "checked" : ""}> <b>Projeto</b> <span class="hint">· início e fim, escopo específico (ex.: identidade visual)</span></label></div>
+      <div class="seg tipocli"><label><input type="radio" name="cftipo" value="recorrente" ${d.tipo !== "projeto" ? "checked" : ""}> <b>Contrato padrão</b> <span class="hint">· recorrente, escopo mensal</span></label><label><input type="radio" name="cftipo" value="projeto" ${d.tipo === "projeto" ? "checked" : ""}> <b>Serviço único</b> <span class="hint">· projeto com início e fim, sem escopo mensal (ex.: identidade visual)</span></label></div>
       <div class="eyebrow">1 · Cadastro</div>
       <div class="form"><div class="field"><label for="cf-nome">Nome do cliente</label><input class="inp" id="cf-nome" data-cf="nome" value="${esc(d.nome)}"></div>
         <div class="field"><span class="lb">Cor no calendário</span><div class="row" style="gap:6px">${CORES.map(cr => `<label style="width:26px;height:26px;border-radius:50%;background:${cr};cursor:pointer;position:relative;box-shadow:${d.cor === cr ? "0 0 0 2px #fff,0 0 0 4px " + cr : "none"}"><input type="radio" name="cfcor" value="${cr}" ${d.cor === cr ? "checked" : ""} style="opacity:0;position:absolute;inset:0;margin:0" aria-label="Cor ${cr}"></label>`).join("")}</div></div>
