@@ -2965,7 +2965,7 @@ function inicioHTML(){
   return midAlertaHTML() + `<div><div class="eyebrow">${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))} · ${esc(TIMES[TR])}</div><h1>${T === "C" ? (queue.length ? `${esc(first)}, <em>${queue.length}</em> ${queue.length === 1 ? "peça está" : "peças estão"} com você` : `Olá, ${esc(first)}`) : `Visão geral · ${esc(un)}`}</h1>${T === "C" ? `<p class="muted" style="font-size:12.5px;margin-top:4px">Os números abaixo contam só as pautas em que você atua.</p>` : ""}</div>
     ${ppDashHTML()}
     ${suaFilaHTML()}
-    ${(T !== "C" || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : ""}
+    ${(isDir() || isHead() || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : "" /* só gestão (Diretoria e Head) e planejamento */}
     <section class="card"><div class="spread"><h2>Captações dos próximos 7 dias</h2><button type="button" class="linkbtn" data-view="captacoes">Abrir captações</button></div>${caps.length ? `<div class="list">${caps.map(capLi).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma captação agendada nos próximos 7 dias.</p>`}</section>
     ${T !== "C" ? stepsHTML() : ""}`;
 }
