@@ -861,6 +861,7 @@ textarea:disabled,.inp:disabled{background:var(--surface);opacity:1;border-color
 .lgout .lgx{display:none;font-size:11.5px;font-weight:700;color:var(--muted)}.shell.min .lgout{justify-content:center}.shell.min .lgout .lgx{display:inline}
 .ckh{display:flex;align-items:center;gap:12px;margin-bottom:10px}.ckht{display:flex;flex-direction:column;min-width:0;flex:1}.ckht b{font-size:14px}.ckht small{color:var(--muted);font-size:11.5px}
 .ckbar{display:block;height:6px;border-radius:99px;background:var(--line);overflow:hidden;min-width:60px}.ckbar i{display:block;height:100%;border-radius:99px;background:var(--tink,var(--accent))}.ckh .ckbar{width:90px;flex:none}
+.entesc{gap:10px;justify-content:flex-start}.entesc .ckh{margin-bottom:0}.entq{display:flex;flex-wrap:wrap;gap:6px}.entchip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:var(--surface);border-radius:99px;padding:5px 10px;font-size:12px;font-weight:600}.entchip:hover{outline:1px solid var(--line2)}.entchip .tnum{color:var(--danger);font-weight:700}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .entgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
 .entr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto 70px auto;align-items:center;gap:10px;background:var(--surface);border-radius:12px;padding:10px 12px;font-size:13px}.entr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.entr:hover{outline:1px solid var(--line2)}.entr[aria-pressed="true"]{outline:2px solid var(--accent)}.entr[hidden]{display:none}
 .entr .tnum,.entpr .tnum{font-size:11.5px;font-weight:700;color:var(--danger)}.entr .tnum.ok{color:var(--ok)}.entr .pill{font-size:10px}
@@ -4079,11 +4080,18 @@ function entradaPagHTML(){
       <span class="hc-h">${kic("clientes", "rosa")}<span style="flex:1"><span class="eyebrow">Cliente selecionado</span><b>${esc(c.nome)}</b></span><span class="hc-go">Trocar ›</span></span>
       <span class="hc-n"><span><b>${sel.n}/${sel.t}</b>etapas feitas</span><span class="${comp === cls.length ? "" : "hot"}"><b>${cls.length - comp}</b>clientes com pendências</span><span><b>${comp}</b>completos</span></span>
       <span class="ckbar t-rosa"><i style="width:${pct(sel)}%"></i></span>
-      <span class="hc-more"><span class="hc-t">Mais pendências</span><span class="entprev">${cls.slice(0, 5).map(({c: x, p}) => `<span class="entpr"><span class="dot" style="background:${esc(x.cor || "#999")}"></span><span>${esc(x.nome)}</span><span class="ckbar t-rosa"><i style="width:${pct(p)}%"></i></span><span class="tnum">${p.n}/${p.t}</span></span>`).join("")}</span><span class="muted hc-f">Clique para ver todos e trocar de cliente</span></span>
-    </button></div></div>
+      <span class="hc-more"><span class="hc-t">Mais pendências</span><span class="entprev">${cls.slice(0, 5).map(({c: x, p}) => `<span class="entpr"><span class="dot" style="background:${esc(x.cor || "#999")}"></span><span>${esc(x.nome)}</span><span class="ckbar t-rosa"><i style="width:${pct(p)}%"></i></span><span class="tnum">${p.n}/${p.t}</span></span>`).join("")}</span><span class="muted hc-f">Clique para ver todos com o progresso</span></span>
+    </button></div>
+    <div class="card entesc"><div class="ckh">${kic("pecas", "lilas")}<div class="ckht"><b>Escolher cliente</b><small>Digite o nome ou escolha na lista</small></div></div>
+      <label class="sr" for="entSel">Cliente</label><input class="inp" id="entSel" list="entSelL" placeholder="Buscar cliente…" autocomplete="off">
+      <datalist id="entSelL">${cls.map(({c: x, p}) => `<option value="${esc(x.nome)}" label="${p.n}/${p.t}${ehProjeto(x) ? " · serviço único" : ""}"></option>`).join("")}</datalist>
+      <div class="entq">${cls.slice(0, 6).filter(x => x.c.id !== c.id).slice(0, 5).map(({c: x, p}) => `<button type="button" class="entchip" data-act="entCli" data-cid="${esc(x.id)}"><span class="dot" style="background:${esc(x.cor || "#999")}"></span>${esc(x.nome)} <span class="tnum">${p.n}/${p.t}</span></button>`).join("")}</div>
+      <button type="button" class="linkbtn" style="align-self:flex-start" data-act="entLista" data-k="1">Ver todos os ${cls.length} clientes ›</button>
+    </div></div>
     <div class="spread" style="margin-top:4px"><h2 style="margin:0">${esc(c.nome)}</h2><button type="button" class="linkbtn" data-hub="${esc(c.id)}">Abrir ficha do cliente</button></div>
     ${entradaHTML(c)}`;
 }
+document.addEventListener("change", ev => { const t = ev.target; if (t.id !== "entSel") return; const v = normTxt(t.value), c = S.clientes.find(x => !x.excluido && normTxt(x.nome) === v); if (c) { ui.entCli = c.id; render(); } else if (t.value) toast("Cliente não encontrado. Escolha um nome da lista."); });
 document.addEventListener("input", ev => { const t = ev.target; if (t.id !== "entBusca") return; ui.entBusca = t.value; const q = normTxt(t.value); document.querySelectorAll(".entgrid .entr").forEach(b => { b.hidden = !!q && !normTxt(b.querySelector("b").textContent).includes(q); }); });
 const ckHead = (ic, tom, titulo, n, t, sub) => `<div class="ckh">${kic(ic, tom)}<div class="ckht"><b>${esc(titulo)}</b><small>${t != null ? `${n} de ${t} ${n === t ? "· concluída" : ""}` : esc(sub || "")}</small></div>${t != null ? `<div class="ckbar t-${tom}"><i style="width:${t ? Math.round(n / t * 100) : 0}%"></i></div>` : ""}</div>`;
 function entradaHTML(c){
