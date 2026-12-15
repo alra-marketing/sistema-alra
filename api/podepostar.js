@@ -112,6 +112,15 @@ async function montar() {
     geradoEm: new Date().toISOString(), periodo: { de, ate }, hoje,
     dia: { total: doDia.length, publicados: doDia.filter(pub).length, emAprovacao: doDia.filter(x => !pub(x) && x.status === "em_aprovacao").length, emAjuste: itens.filter(x => !pub(x) && x.status === "em_ajuste").length, atrasados: itens.filter(atrasado).length, itens: doDia.slice(0, 12).map(item) },
     recentes: recentes.map(item),
+    // Alertas: falha na publicação, aprovação vencendo (data já passou ou é nos próximos 2 dias) e pedidos de ajuste do cliente.
+    alertas: (() => {
+      const lim = now + 2 * 86400e3, porData = (a, b) => String(a.data).localeCompare(String(b.data));
+      const falhas = itens.filter(x => ["falha", "revisao_manual"].includes(x.publicacao)).sort(porData);
+      const aprovacao = itens.filter(x => !pub(x) && x.status === "em_aprovacao" && x.data && new Date(x.data).getTime() <= lim).sort(porData);
+      const ajustes = itens.filter(x => !pub(x) && x.status === "em_ajuste").sort(porData);
+      const lst = l => ({ total: l.length, itens: l.slice(0, 6).map(item) });
+      return { falhas: lst(falhas), aprovacao: lst(aprovacao), ajustes: lst(ajustes) };
+    })(),
     status, total: itens.length,
     clientes: Object.values(porCli).sort((a, b) => b.atrasados - a.atrasados || b.total - a.total || a.cliente.localeCompare(b.cliente, "pt-BR"))
   };

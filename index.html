@@ -856,6 +856,18 @@ textarea:disabled,.inp:disabled{background:var(--surface);opacity:1;border-color
 .sem-arq small{font-size:10.5px;opacity:.85}
 
 /* ===== Visual 15/12/2026 ===== */
+.kic{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--tsoft);color:var(--tink)}
+.kic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.t-rosa{--tsoft:#FFE3F2;--tink:#D4007A}.t-lilas{--tsoft:#ECE6FB;--tink:#6747B5}.t-pessego{--tsoft:#FFE9DA;--tink:#B85A12}.t-agua{--tsoft:#DDF2F3;--tink:#0E6E78}.t-verde{--tsoft:#DDF3E7;--tink:#0F7A55}.t-verm{--tsoft:#FDE3E6;--tink:#C2283A}
+.kpi.has-ic{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}.kpi.has-ic .kic{grid-row:span 2}.kpi.has-ic b{line-height:1.1}
+.hc-h .kic{margin-right:2px}
+.rsec li.ic{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center;padding-left:10px}.rsec li.ic::before{display:none}.rsec li.ic .kic{grid-row:span 2;width:32px;height:32px}
+.algrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.alb{background:var(--surface);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.alh{display:flex;align-items:center;gap:10px;font-size:13px}.alh b{font-size:18px}
+.alb ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.alb li{background:var(--raised);border-radius:12px;padding:8px 12px;font-size:12.5px}.alb li small{display:block;color:var(--muted);font-size:11.5px}
+
 .shell{grid-template-columns:256px minmax(0,1fr)}
 .side{--fg:#F2EFF4;--muted:#A9A3AE;--faint:#7E7884;--surface:#2B2831;--line:#35313B;--line2:#47424E;--bg:#25222A;--canvas:#25222A;--raised:#25222A;
   background:#1C1A20;color:var(--fg);border:0;margin:12px 0 12px 12px;border-radius:22px;height:calc(100vh - 24px);top:12px;padding:18px 12px}
@@ -1016,6 +1028,9 @@ const ICONS = {
   config:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
 };
 const svgi = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ""}</svg>`;
+/* Ícone num círculo de cor suave (rosa, lilás, pêssego, água, verde, vermelho), como nos cards do visual novo. */
+const kic = (ic, tom) => `<span class="kic t-${tom || "rosa"}" aria-hidden="true">${svgi(ic)}</span>`;
+const kpiI = (ic, tom, v, l, cls) => `<div class="kpi has-ic ${cls || ""}">${kic(ic, tom)}<b>${v}</b><span>${l}</span></div>`;
 const ico = k => `<span class="ico">${svgi(k)}</span>`;
 
 /* ================= datas ================= */
@@ -2882,6 +2897,7 @@ const PP_DEMO = () => ({geradoEm:new Date().toISOString(), periodo:{de:ymd(addDa
   status:{rascunho:12, em_aprovacao:18, em_ajuste:3, aprovado:21, publicado:10},
   dia:{total:5, publicados:2, emAprovacao:2, emAjuste:3, atrasados:4, itens:[{numero:101,titulo:"Dica da semana",cliente:"Academia Pulso",etapa:"publicado",formato:"estatico",data:new Date().toISOString()},{numero:102,titulo:"Bastidores",cliente:"Café Bruma",etapa:"em_aprovacao",formato:"story",data:new Date().toISOString(),atrasado:true},{numero:103,titulo:"Promoção do mês",cliente:"Clínica Aurora",etapa:"aprovado",formato:"carrossel",data:new Date().toISOString()}]},
   recentes:[{numero:98,titulo:"Depoimento de cliente",cliente:"Academia Pulso",etapa:"publicado",formato:"reels",data:new Date(Date.now()-3600e3).toISOString()},{numero:97,titulo:"Evento de sábado",cliente:"Café Bruma",etapa:"publicado",formato:"estatico",data:new Date(Date.now()-86400e3).toISOString()}],
+  alertas:{falhas:{total:1,itens:[{numero:96,titulo:"Promoção de verão",cliente:"Café Bruma",data:new Date(Date.now()-7200e3).toISOString()}]}, aprovacao:{total:2,itens:[{numero:102,titulo:"Bastidores",cliente:"Café Bruma",data:new Date(Date.now()-86400e3).toISOString()},{numero:104,titulo:"Depoimento",cliente:"Academia Pulso",data:new Date(Date.now()+86400e3).toISOString()}]}, ajustes:{total:1,itens:[{numero:118,titulo:"Destaques do Instagram",cliente:"Clínica Aurora",data:new Date(Date.now()+3*86400e3).toISOString()}]}},
   clientes:[{cliente:"Café Bruma",total:22,atrasados:3,rascunho:4,em_aprovacao:8,aprovado:6,publicado:4},{cliente:"Academia Pulso",total:24,atrasados:1,rascunho:5,em_aprovacao:6,em_ajuste:3,aprovado:7,publicado:3},{cliente:"Clínica Aurora",total:18,atrasados:0,rascunho:3,em_aprovacao:4,aprovado:8,publicado:3}]});
 async function ppLoad(force){
   const st = ui.pp = ui.pp || {};
@@ -2950,7 +2966,7 @@ function suaFilaHTML(){
   const head = `<div class="spread"><h2>Sua fila no Pode Postar</h2>${d ? `<span class="muted tnum" style="font-size:12px">${d.itens.length} ${d.itens.length === 1 ? "tarefa aberta" : "tarefas abertas"}</span>` : ""}</div>`;
   if (!d) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Carregando suas tarefas…"}</p></section>`;
   if (!d.itens.length) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">Nenhuma tarefa aberta com você no Pode Postar.</p></section>`;
-  return `<section class="card">${head}<div class="rsec"><ul>${d.itens.slice(0, 8).map(t => { const late = t.prazo && t.prazo < tk; return `<li class="${late ? "al" : ""}"><span>#${esc(t.numero)} · ${esc(t.titulo)}</span><small>${esc(t.clientes.join(", "))}${t.clientes.length ? " · " : ""}${esc(t.status)}${t.prazo ? ` · prazo ${esc(fmtD(t.prazo, {day:"2-digit", month:"short"}))}${late ? " · atrasada" : ""}` : ""}${t.prioridade ? " · prioridade " + esc(t.prioridade) : ""}</small></li>`; }).join("")}</ul>${d.itens.length > 8 ? `<small class="muted">+${d.itens.length - 8} no Pode Postar</small>` : ""}</div></section>`;
+  return `<section class="card">${head}<div class="rsec"><ul>${d.itens.slice(0, 8).map(t => { const late = t.prazo && t.prazo < tk; return `<li class="ic ${late ? "al" : ""}">${kic(late ? "bell" : "aprovacoes", late ? "verm" : "agua")}<span>#${esc(t.numero)} · ${esc(t.titulo)}</span><small>${esc(t.clientes.join(", "))}${t.clientes.length ? " · " : ""}${esc(t.status)}${t.prazo ? ` · prazo ${esc(fmtD(t.prazo, {day:"2-digit", month:"short"}))}${late ? " · atrasada" : ""}` : ""}${t.prioridade ? " · prioridade " + esc(t.prioridade) : ""}</small></li>`; }).join("")}</ul>${d.itens.length > 8 ? `<small class="muted">+${d.itens.length - 8} no Pode Postar</small>` : ""}</div></section>`;
 }
 function escopoEntregueHTML(vc){
   const cls = envioCls(vc).filter(c => ppIdOf(c)); if (!cls.length) return "";
@@ -2961,17 +2977,17 @@ function escopoEntregueHTML(vc){
   const rows = cls.map(c => { const it = ppItensDe(c, mS, mE) || [], prev = slotsFor(c, mS, mE).length; return {c, prev, n: it.length, falta: Math.max(0, prev - it.length)}; }).filter(r => r.prev || r.n).sort((a, b) => b.falta - a.falta || a.c.nome.localeCompare(b.c.nome, "pt-BR"));
   const tot = rows.reduce((s, r) => (s.prev += r.prev, s.n += Math.min(r.n, r.prev), s.f += r.falta, s), {prev:0, n:0, f:0});
   return `<section class="card">${head}
-    <div class="kpis"><div class="kpi"><b>${tot.prev}</b><span>previstos no escopo</span></div><div class="kpi"><b>${tot.n}</b><span>já criados no Pode Postar</span></div><div class="kpi ${tot.f ? "bad" : ""}"><b>${tot.f}</b><span>faltam criar</span></div><div class="kpi"><b>${rows.filter(r => r.falta).length}</b><span>clientes com falta</span></div></div>
+    <div class="kpis">${kpiI("relatorios", "lilas", tot.prev, "previstos no escopo")}${kpiI("aprovacoes", "verde", tot.n, "já criados no Pode Postar")}${kpiI("bell", "verm", tot.f, "faltam criar", tot.f ? "bad" : "")}${kpiI("clientes", "pessego", rows.filter(r => r.falta).length, "clientes com falta")}</div>
     <div class="tbw ppcli"><table class="tb"><thead><tr><th>Cliente</th><th class="num">Previsto</th><th class="num">No Pode Postar</th><th class="num">Falta</th><th style="width:32%">Andamento</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${esc(r.c.nome)}</b></td><td class="num">${r.prev}</td><td class="num">${r.n}</td><td class="num" ${r.falta ? 'style="color:var(--danger);font-weight:700"' : ""}>${r.falta || "—"}</td><td><div class="bar"><i style="width:${r.prev ? Math.min(100, Math.round(r.n / r.prev * 100)) : 100}%"></i></div></td></tr>`).join("")}</tbody></table></div></section>`;
 }
 function ppClienteHTML(c){
   if (!ppIdOf(c)) return `<div class="empty"><h2>Cliente não ligado ao Pode Postar</h2><p>Este cadastro ainda não tem o cliente correspondente no Pode Postar.</p></div>`;
   const st = ppGet("cliente", ppIdOf(c)), d = st.data;
   if (!d) return `<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Carregando os dados do Pode Postar…"}</p>`;
-  const r = d.resumo, k = (v, l, cls) => `<div class="kpi ${cls || ""}"><b>${v}</b><span>${l}</span></div>`, nf = v => typeof v === "number" ? v.toLocaleString("pt-BR") : "—";
+  const r = d.resumo, k = (v, l, cls, ic, tom) => kpiI(ic || "pecas", tom, v, l, cls), nf = v => typeof v === "number" ? v.toLocaleString("pt-BR") : "—";
   const quando = x => x ? new Date(x).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"}) : "";
   const M = d.metricas;
-  return `<div class="kpis k5">${k(r.rascunho, "em rascunho")}${k(r.em_aprovacao, "em aprovação", r.em_aprovacao ? "hot" : "")}${k(r.em_ajuste, "em ajuste")}${k(r.aprovados, "aprovados")}${k(r.atrasados, "atrasados", r.atrasados ? "bad" : "")}</div>
+  return `<div class="kpis k5">${k(r.rascunho, "em rascunho", "", "relatorios", "lilas")}${k(r.em_aprovacao, "em aprovação", r.em_aprovacao ? "hot" : "", "aprovacoes", "rosa")}${k(r.em_ajuste, "em ajuste", "", "comment", "pessego")}${k(r.aprovados, "aprovados", "", "publicacao", "verde")}${k(r.atrasados, "atrasados", r.atrasados ? "bad" : "", "bell", "verm")}</div>
     <div class="grid2"><div class="rsec"><h3>Próximos conteúdos</h3><ul>${d.proximos.length ? d.proximos.map(x => `<li><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(ppEt(x.etapa)[1])} · ${esc(quando(x.data))}</small></li>`).join("") : `<li><span>Nenhum conteúdo agendado.</span></li>`}</ul></div>
       <div class="rsec"><h3>Pedidos de ajuste do cliente${d.totalAjustes ? ` · ${d.totalAjustes}` : ""}</h3><ul>${d.ajustes.length ? d.ajustes.map(a => `<li class="al"><span>#${esc(a.numero)} · ${esc(a.titulo)}</span>${a.msgs.map(m => `<small>${esc(m.autor)}${m.em ? " · " + esc(quando(m.em)) : ""}: “${esc(m.texto)}”</small>`).join("") || "<small>Sem comentário escrito.</small>"}</li>`).join("") : `<li class="ok"><span>Nenhum conteúdo em ajuste.</span></li>`}</ul></div></div>
     <section class="card"><div class="spread"><h2>Métricas dos últimos 90 dias</h2><span class="muted" style="font-size:12px">Posts publicados pelo Pode Postar</span></div>
@@ -2979,6 +2995,18 @@ function ppClienteHTML(c){
       ${(M.redes || []).length ? `<div class="tbw"><table class="tb"><thead><tr><th>Rede</th><th class="num">Posts</th><th class="num">Alcance</th><th class="num">Curtidas</th><th class="num">Comentários</th><th class="num">Salvamentos</th><th class="num">Compart.</th><th class="num">Engaj. médio</th></tr></thead><tbody>${M.redes.map(x => `<tr><td><b>${esc(x.rede)}</b></td><td class="num">${nf(x.posts)}</td><td class="num">${nf(x.alcance)}</td><td class="num">${nf(x.curtidas)}</td><td class="num">${nf(x.comentarios)}</td><td class="num">${nf(x.salvamentos)}</td><td class="num">${nf(x.compartilhamentos)}</td><td class="num">${typeof x.engajamento_medio === "number" ? x.engajamento_medio.toLocaleString("pt-BR") + "%" : "—"}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted" style="font-size:12.5px">Nenhum post com métricas no período.</p>`}
       ${(M.melhores || []).length ? `<div class="rsec"><h3>Melhores posts</h3><ul>${M.melhores.map(x => `<li class="ok"><span>${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.titulo || "Post")}</a>` : esc(x.titulo || "Post")}</span><small>${esc(x.rede)}${x.data ? " · " + esc(fmtD(new Date(x.data), {day:"2-digit", month:"short"})) : ""} · alcance ${nf(x.alcance)} · ${nf(x.curtidas)} curtidas${typeof x.engajamento === "number" ? " · engajamento " + x.engajamento.toLocaleString("pt-BR") + "%" : ""}</small></li>`).join("")}</ul></div>` : ""}
       ${(M.semHistorico || []).length ? `<p class="muted" style="font-size:12px">Redes conectadas ainda sem histórico: ${esc(M.semHistorico.join(", "))}.</p>` : ""}`}</section>`;
+}
+/* Alertas do Pode Postar no topo do Início: falha na publicação, aprovação vencendo e pedidos de ajuste. Só aparece quando há algo. */
+function ppAlertasHTML(){
+  const d = (ui.pp || {}).data, A = d && d.alertas; if (!A) return "";
+  const quando = x => x ? new Date(x).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"}) : "";
+  const tk = Date.now(), bloco = (g, ic, tom, titulo, vazio, sub) => !g.total ? "" : `<div class="alb">
+    <div class="alh">${kic(ic, tom)}<span><b>${g.total}</b> ${esc(titulo)}</span></div>
+    <ul>${g.itens.map(x => `<li><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(x.cliente)} · ${esc(sub(x))}</small></li>`).join("")}</ul>${g.total > g.itens.length ? `<small class="muted">+${g.total - g.itens.length} no Pode Postar</small>` : ""}</div>`;
+  const html = bloco(A.falhas, "bell", "verm", A.falhas.total === 1 ? "falha na publicação" : "falhas na publicação", "", x => "publicação marcada para " + quando(x.data))
+    + bloco(A.aprovacao, "aprovacoes", "rosa", "em aprovação vencendo", "", x => (new Date(x.data).getTime() < tk ? "data já passou · " : "publica ") + quando(x.data))
+    + bloco(A.ajustes, "comment", "pessego", A.ajustes.total === 1 ? "pedido de ajuste do cliente" : "pedidos de ajuste do cliente", "", x => "publica " + quando(x.data));
+  return html ? `<section class="card alerts"><div class="spread"><div><div class="eyebrow">Pode Postar</div><h2>Alertas</h2></div><span class="muted" style="font-size:12px">Aprovação vencendo: ainda em aprovação com data passada ou nos próximos 2 dias</span></div><div class="algrid">${html}</div></section>` : "";
 }
 function ppDashHTML(){
   const st = ui.pp || {};
@@ -2989,10 +3017,10 @@ function ppDashHTML(){
   if (!d) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Carregando os dados do Pode Postar…"}</p></section>`;
   const li = x => { const e = ppEt(x.etapa); return `<li class="${x.atrasado ? "al" : x.etapa === "publicado" ? "ok" : ""}"><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(x.cliente)} · ${esc(e[1])} · ${esc(quando(x.data))}${x.atrasado ? " · atrasado" : ""}</small></li>`; };
   const n = d.total || 0, cnt = k => (d.status || {})[k] || 0;
-  const k = (v, l, cls) => `<div class="kpi ${cls || ""}"><b>${v}</b><span>${l}</span></div>`;
+  const k = (v, l, cls, ic, tom) => kpiI(ic || "pecas", tom, v, l, cls);
   const banner = `${st.err ? `<div class="banner"><div><b>Não foi possível atualizar o Pode Postar</b><p class="muted" style="font-size:12.5px">${esc(st.err)} Mostrando os últimos dados lidos.</p></div></div>` : ""}`;
   const full1 = `<section class="card">${head.replace("<div class=\"row\">", "<div class=\"row\"><button type=\"button\" class=\"btn sm\" data-act=\"ppOpen\" data-k=\"\">Recolher</button>")}
-    <div class="kpis k5">${k(d.dia.total, "conteúdos para hoje")}${k(d.dia.publicados, "publicados hoje")}${k(cnt("em_aprovacao"), "em aprovação", cnt("em_aprovacao") ? "hot" : "")}${k(d.dia.emAjuste, "em ajuste")}${k(d.dia.atrasados, "atrasados", d.dia.atrasados ? "bad" : "")}</div>
+    <div class="kpis k5">${k(d.dia.total, "conteúdos para hoje", "", "calendario", "lilas")}${k(d.dia.publicados, "publicados hoje", "", "publicacao", "verde")}${k(cnt("em_aprovacao"), "em aprovação", cnt("em_aprovacao") ? "hot" : "", "aprovacoes", "rosa")}${k(d.dia.emAjuste, "em ajuste", "", "comment", "pessego")}${k(d.dia.atrasados, "atrasados", d.dia.atrasados ? "bad" : "", "bell", "verm")}</div>
     <div class="grid2"><div class="rsec"><h3>Resumo do dia</h3><ul>${d.dia.itens.length ? d.dia.itens.map(li).join("") : `<li><span>Nenhum conteúdo marcado para hoje.</span></li>`}</ul>${d.dia.total > d.dia.itens.length ? `<small class="muted">+${d.dia.total - d.dia.itens.length} para hoje no Pode Postar</small>` : ""}</div>
       <div class="rsec"><h3>Atividades recentes · últimas publicações</h3><ul>${(d.recentes || []).length ? d.recentes.map(li).join("") : `<li><span>Nenhuma publicação recente.</span></li>`}</ul></div></div></section>`;
   const full2 = `<section class="card"><div class="spread"><h2>Status dos conteúdos</h2><button type="button" class="btn sm" data-act="ppOpen" data-k="" style="margin-left:auto;margin-right:12px">Recolher</button><span class="muted tnum" style="font-size:12px">${n} conteúdos de ${esc(fmtD(d.periodo.de, {day:"2-digit", month:"short"}))} a ${esc(fmtD(d.periodo.ate, {day:"2-digit", month:"short"}))}</span></div>
@@ -3006,12 +3034,12 @@ function ppDashHTML(){
   const top = (l, cls) => l.slice(0, 3).map(x => `<li class="${cls ? cls(x) : ""}"><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(x.cliente)} · ${esc(ppEt(x.etapa)[1])} · ${esc(quando(x.data))}</small></li>`).join("");
   return banner + `<div class="hcards">
     <div class="hcw"><button type="button" class="hcard" data-act="ppOpen" data-k="dash" aria-label="Abrir o Dashboard de conteúdo">
-      <span class="hc-h"><span><span class="eyebrow">Pode Postar</span><b>Dashboard de conteúdo</b></span><span class="hc-go">Abrir ›</span></span>
+      <span class="hc-h">${kic("dashboards", "rosa")}<span style="flex:1"><span class="eyebrow">Pode Postar</span><b>Dashboard de conteúdo</b></span><span class="hc-go">Abrir ›</span></span>
       <span class="hc-n"><span><b>${d.dia.total}</b>para hoje</span><span><b>${d.dia.publicados}</b>publicados hoje</span><span class="${cnt("em_aprovacao") ? "hot" : ""}"><b>${cnt("em_aprovacao")}</b>em aprovação</span><span class="${d.dia.atrasados ? "bad" : ""}"><b>${d.dia.atrasados}</b>atrasados</span></span>
       <span class="hc-more"><span class="rsec"><span class="hc-t">Hoje</span><ul>${d.dia.itens.length ? top(d.dia.itens, x => x.atrasado ? "al" : x.etapa === "publicado" ? "ok" : "") : `<li><span>Nenhum conteúdo para hoje.</span></li>`}</ul></span><span class="muted hc-f">Atualizado às ${esc(hora(d.geradoEm))} · clique para ver tudo</span></span>
     </button></div>
     <div class="hcw"><button type="button" class="hcard" data-act="ppOpen" data-k="status" aria-label="Abrir o Status dos conteúdos">
-      <span class="hc-h"><span><span class="eyebrow">Pode Postar</span><b>Status dos conteúdos</b></span><span class="hc-go">Abrir ›</span></span>
+      <span class="hc-h">${kic("pecas", "lilas")}<span style="flex:1"><span class="eyebrow">Pode Postar</span><b>Status dos conteúdos</b></span><span class="hc-go">Abrir ›</span></span>
       ${n ? `<span class="stack" aria-hidden="true">${PP_ET.map(([s, l, c]) => cnt(s) ? `<span style="flex:${cnt(s)};background:var(--s-${c})"></span>` : "").join("")}</span>` : ""}
       <span class="hc-n"><span><b>${n}</b>conteúdos</span><span class="${(d.clientes || []).some(c => c.atrasados) ? "bad" : ""}"><b>${(d.clientes || []).filter(c => c.atrasados).length}</b>clientes com atraso</span></span>
       <span class="hc-more"><span class="dleg">${PP_ET.map(([s, l, c]) => `<span ${cnt(s) ? "" : 'style="opacity:.45"'}><i style="background:var(--s-${c})"></i>${l} <b>${cnt(s)}</b></span>`).join("")}</span><span class="muted hc-f">${esc(fmtD(d.periodo.de, {day:"2-digit", month:"short"}))} a ${esc(fmtD(d.periodo.ate, {day:"2-digit", month:"short"}))} · clique para ver por cliente</span></span>
@@ -3033,6 +3061,7 @@ function inicioHTML(){
   const geral = isDir() || visaoUnica(), un = geral && (ui.unidade || "todas") === "todas" && S.unidades.length > 1 ? "todas as unidades" : S.unidades.length === 1 ? S.unidades[0].nome : unidade(geral && (ui.unidade || "todas") !== "todas" ? ui.unidade : m.unidade).nome;
   return midAlertaHTML() + `<div><div class="eyebrow">${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))} · ${esc(TIMES[TR])}</div><h1>${T === "C" ? (queue.length ? `${esc(first)}, <em>${queue.length}</em> ${queue.length === 1 ? "peça está" : "peças estão"} com você` : `Olá, ${esc(first)}`) : `Visão geral · ${esc(un)}`}</h1>${T === "C" ? `<p class="muted" style="font-size:12.5px;margin-top:4px">Os números abaixo contam só as pautas em que você atua.</p>` : ""}</div>
     ${ppDashHTML()}
+    ${ppAlertasHTML()}
     ${suaFilaHTML()}
     ${(isDir() || isHead() || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : "" /* só gestão (Diretoria e Head) e planejamento */}
     <section class="card"><div class="spread"><h2>Captações dos próximos 7 dias</h2><button type="button" class="linkbtn" data-view="captacoes">Abrir captações</button></div>${caps.length ? `<div class="list">${caps.map(capLi).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma captação agendada nos próximos 7 dias.</p>`}</section>
@@ -3252,7 +3281,7 @@ function planilhasHTML(){
       <td><label class="envck" ${m.planilha ? "" : 'title="Liberado quando a planilha estiver feita" style="opacity:.5;cursor:not-allowed"'}><input type="checkbox" data-plan="${esc(c.id)}" data-pm="${mes}" data-ef="revisado" ${m.revisado ? "checked" : ""} ${m.planilha ? "" : "disabled"}><span>Ok para pautar</span></label>${quemQuando(m, "revisado")}</td>
       <td>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${svgi("drive")} ${c.drivePlan ? "Pasta 2027" : "Pasta do cliente"}</a>` : `<span class="muted" style="font-size:12px">Sem pasta</span>`}</td>
       <td><button type="button" class="btn sm" data-act="planCom" data-cid="${esc(c.id)}" aria-expanded="${aberto ? "true" : "false"}">${svgi("comment")} ${nc ? nc : "Comentar"}</button></td></tr>${aberto ? `<tr class="plrow"><td colspan="5">${planComHTML(c, mes)}</td></tr>` : ""}`; }).join("");
-  return head + `<div class="kpis"><div class="kpi"><b>${feitas.length}/${cls.length}</b><span>planilhas feitas</span></div><div class="kpi ${aguard.length ? "hot" : ""}"><b>${aguard.length}</b><span>aguardando revisão da Mari</span></div><div class="kpi"><b>${rev.length}/${cls.length}</b><span>ok para pautar</span></div></div>
+  return head + `<div class="kpis">${kpiI("planilhas", "lilas", feitas.length + "/" + cls.length, "planilhas feitas")}${kpiI("comment", "pessego", aguard.length, "aguardando revisão da Mari", aguard.length ? "hot" : "")}${kpiI("aprovacoes", "verde", rev.length + "/" + cls.length, "ok para pautar")}</div>
     <section class="card"><div class="tbw"><table class="tb"><thead><tr><th>Cliente</th><th>Planilha feita · João</th><th>Revisada · Mari</th><th>Planilha</th><th>Comentários</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 document.addEventListener("change", ev => {

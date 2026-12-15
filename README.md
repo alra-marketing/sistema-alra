@@ -1,32 +1,96 @@
 # Sistema Alra
 
-Sistema de conteúdo da Alra Marketing: calendário, pautas, aprovação do cliente, publicações, captações, relatórios.
+Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteúdo (planejamento, criação, aprovação do cliente e publicação) fica no **Pode Postar**. O Sistema Alra cuida da visão geral da agência, da revisão das planilhas de pauta, das captações, dos clientes e da gestão. Ele lê o Pode Postar e o Drive para mostrar tudo num lugar só.
 
-- **Site:** página única (`index.html`) servida pela Vercel.
-- **Banco, login e arquivos:** Supabase (projeto `alra-marketing`).
-- **Portal do cliente:** `/c/<token>` abre sem login e só mostra a aprovação daquele cliente (`api/portal.js`).
-- **Backup semanal:** `api/cron-backup.js`, domingo 21h47 (Brasília), salva o banco no bucket privado `backups`.
+- **Endereço:** https://sistema-alra.vercel.app
+- **Site:** página única (`index.html`) servida pela Vercel (time `alramarketing1`, projeto `sistema-alra`). Todo push no `main` publica sozinho.
+- **Banco e login:** Supabase, organização Alra Marketing, projeto `sistema-alra` (veja `MIGRACAO.md`).
+- **Modo demonstração:** `/?demo=1` abre o sistema com dados de exemplo, sem usar o banco. Use para testar qualquer mudança antes de publicar.
 
-## Colocar no ar (uma vez)
+## O que o sistema mostra
 
-1. **Banco:** no Supabase, abra *SQL Editor*, cole o conteúdo de `supabase/schema.sql` e rode. Depois rode o arquivo de dados que o Claude enviou (não fica no repositório).
-2. **Vercel:** *Add New → Project*, importe este repositório (framework: *Other*) e faça o deploy.
-3. **Ligar o banco ao projeto:** em *Storage*, abra o banco `alra-marketing` e conecte ao projeto. As chaves `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` entram sozinhas. Faça um novo deploy.
-4. **Backup:** em *Settings → Environment Variables*, crie `CRON_SECRET` com uma senha longa qualquer.
-   **Pode Postar:** na mesma tela, crie `PODEPOSTAR_TOKEN` com a chave da conta da Alra no Pode Postar. É ela que alimenta o dashboard do Início (`api/podepostar.js`). Depois de criar ou trocar a chave, faça um novo deploy.
-   **Planilhas no Drive:** crie `GOOGLE_SERVICE_ACCOUNT` com o JSON inteiro da chave de uma conta de serviço do Google (com a Google Drive API ativada) e compartilhe a pasta "CLIENTES ALRA ✨" com o e-mail dessa conta como Leitor. É ela que diz no Início se a planilha do mês está preenchida (`api/planilhas.js`).
-5. **Endereço do login:** no Supabase, *Authentication → URL Configuration*: em *Site URL* coloque o endereço do site na Vercel e adicione o mesmo em *Redirect URLs*.
-6. **Login com Google (opcional, recomendado):** *Authentication → Sign In / Providers → Google*, com o Client ID e o Secret criados no Google Cloud da Alra. Até isso ficar pronto, a equipe entra pelo link enviado por e-mail.
+**Menu:** Início, Revisão de planilhas, Captações, Clientes, Mapa de processos e Configurações. Comercial (Diretoria), Financeiro de mídia (Diretoria e tráfego) e Dashboards (Diretoria e Head) seguem a regra por time.
+
+**Visão única:** toda a equipe com acesso vê o mesmo menu, o mesmo Início, todos os clientes e pode escolher a unidade (Matriz ou Wellness). Só muda o que se vê: editar cadastros, gerir usuários, backup e o cofre de Acessos dos clientes continuam restritos como antes.
+
+**Início**
+- *Dashboard de conteúdo* e *Status dos conteúdos* (Pode Postar): cartões compactos; o mouse por cima mostra uma prévia e o clique abre a seção inteira.
+- *Alertas* (Pode Postar): falha na publicação, conteúdo em aprovação com a data passada ou nos próximos 2 dias e pedidos de ajuste do cliente. Só aparece quando há algo.
+- *Sua fila no Pode Postar*: tarefas abertas da pessoa logada.
+- *Próximos envios para aprovação* (só gestão e planejamento): checklist Pautado → Feito → Enviado por cliente. Marca sozinho pelo Pode Postar quando possível (Pautado: há conteúdos para todo o escopo do período; Feito: todos com mídia; Enviado: todos em aprovação, aprovados ou publicados). Cada célula tem comentários.
+- *Escopo × entregue* (só gestão e planejamento): posts previstos no escopo de cada cliente comparados com os conteúdos criados no Pode Postar, no mês atual ou no próximo.
+- *Captações dos próximos 7 dias* e *Primeiros passos*.
+
+**Revisão de planilhas** (abaixo do Início no menu): por cliente com feed no escopo e por mês.
+1. O João faz a planilha "Pauta <Mês> <Ano> - <Cliente>.xlsx" em `CLIENTE/PLANEJAMENTO/2027/<NN - Mês>/` e marca **Planilha feita** (marca sozinho quando a leitura do Drive estiver ligada e a planilha estiver preenchida).
+2. A Mari revisa e marca **Revisada · ok para pautar**.
+- O botão **Trocar de mês** avança para o mês seguinte; o botão da pasta abre direto a pasta 2027 do cliente.
+- Cada planilha tem comentários (planejamento e gestão escrevem; cada um apaga só o que escreveu).
+
+**Clientes → ficha → aba Pode Postar:** situação dos conteúdos, próximos posts, pedidos de ajuste com o comentário do cliente e métricas dos últimos 90 dias.
+
+**Fora do menu (código e dados guardados):** Pauta da equipe, Kanban, Calendário, Aprovações e Publicações. Para voltar a mostrar uma seção, tire o nome dela de `OCULTAS` no `index.html`.
+
+**Visual:** um tema só para todos (equipe e portal do cliente): barra lateral escura, fundo cinza claro, cards off-white, rosa Alra nas seleções, fonte Montserrat. Não há mais modo escuro nem tema de Halloween.
+
+## Integrações
+
+| Arquivo | O que faz | Precisa de |
+|---|---|---|
+| `api/podepostar.js` | Lê o Pode Postar pelo servidor: dashboard e alertas (`tipo=dash`), entregas do mês para o checklist e o escopo (`tipo=entregas`), ficha do cliente (`tipo=cliente`) e Sua fila (`tipo=fila`). Guarda os dados por 5 a 10 minutos (o Pode Postar aceita ~40 consultas por minuto). Só responde para quem está logado na equipe. | `PODEPOSTAR_TOKEN` |
+| `api/planilhas.js` | Lê as planilhas de pauta no Google Drive e diz, por cliente e mês, se estão preenchidas (conta os posts com Conteúdo ou Legenda). Ignora a pasta "Já usado". | `GOOGLE_SERVICE_ACCOUNT` |
+| `api/portal.js` | Portal do cliente `/c/<token>` (link antigo de aprovação). Não gera mais notificação de aprovação ou ajuste. | — |
+| `api/briefing.js` | Onboarding do cliente `/o/<token>`. | — |
+| `api/usuarios.js` | Acessos da equipe (só Diretoria). | — |
+| `api/cron-backup.js` | Backup semanal do banco no bucket privado `backups` (domingo 21h47, Brasília) e botão "Fazer backup agora". | `CRON_SECRET` |
+
+**Ligações gravadas nos cadastros:** `clientes.ppId` (cliente no Pode Postar), `pessoas.ppId` (membro no Pode Postar, para Sua fila), `clientes.drivePlan` (pasta 2027 no Drive), `clientes.drive` (pasta do cliente). Marcações: `clientes.envios[período]` (checklist e comentários) e `clientes.planilhas["AAAA-MM"]` (revisão e comentários).
+
+## Variáveis de ambiente na Vercel
+
+*Settings → Environment Variables* (marque *Sensitive* nas chaves e faça um *Redeploy* depois de criar ou trocar).
+
+| Variável | Para quê |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Banco e login (entram sozinhas ao ligar o banco ao projeto em *Storage*). |
+| `CRON_SECRET` | Backup automático. |
+| `PODEPOSTAR_TOKEN` | Chave do Pode Postar (token "Sistema Alra", só leitura, criado em Pode Postar → Configurações → MCP → Tokens). Está no nome de quem criou: se essa pessoa sair ou gerar de novo, troque aqui. |
+| `GOOGLE_SERVICE_ACCOUNT` | Opcional. JSON inteiro da chave de uma conta de serviço do Google com a Google Drive API ativada. Compartilhe a pasta "CLIENTES ALRA ✨" com o e-mail dela como Leitor. Sem ela, o João marca a planilha à mão. |
+
+## Notificações
+
+O sino avisa só de captações (agendada, atualizada, realizada), comentários do cliente sobre o planejamento e onboarding respondido. Não há mais avisos de pautas, Resumo do dia ou Briefing da semana, e os relatórios diários automáticos foram desligados (os antigos continuam em Dashboards → Relatórios).
+
+## Imagens
+
+O sistema não guarda mais imagens: o conteúdo e as mídias ficam no Pode Postar e no Drive. A limpeza diária de imagens (`api/cron-limpeza.js`) está desligada e não precisa voltar.
 
 ## Quem entra
 
-- Administradores iniciais ficam na tabela `admins` (ver `schema.sql`).
-- Os demais entram quando a Diretoria/Head cadastra o e-mail da pessoa em **Equipe**. Vale Gmail ou e-mail da Alra.
-- Clientes não precisam de conta: usam o link de aprovação gerado em **Clientes → Informações do cliente → Link de aprovação**.
+- Administradores iniciais ficam na tabela `admins` (ver `supabase/schema.sql`).
+- Os demais entram quando a Diretoria cadastra o e-mail da pessoa em **Configurações → Usuários**.
+- Clientes não têm conta: usam os links públicos de onboarding e do portal.
+- Times derivados do papel: Diretoria → A, Head → B, demais → C (pode ser fixado no campo `time`).
 
-## Reorganização (out/2026)
-- Times derivados do papel: Diretoria → A, Head → B, demais → C (pode ser fixado em Configurações → Usuários, campo `time`). Clientes = Time D, só pelos links públicos.
-- Menus: C = Início, Pauta da equipe, Kanban, Calendário, Aprovações, Captações, Clientes; B = + Publicações, Dashboards; A = + Configurações.
-- Campos novos (opcionais, nunca renomeados): `pecas.dataProducao`, `captacoes.driveBruto`, `pessoas.time`.
-- Modo demonstração sem banco: abra `/?demo=1`.
-- Backup: Configurações → Segurança e backup → "Fazer backup agora" (bucket privado `backups`). Cópia do banco antes da reorganização: tabela `docs_backup_20261023`. Versão anterior do código: branch `v1-estavel`.
+## Colocar no ar do zero
+
+1. **Banco:** no Supabase, abra *SQL Editor*, rode `supabase/schema.sql` e depois o arquivo de dados.
+2. **Vercel:** *Add New → Project*, importe este repositório (framework *Other*) e faça o deploy.
+3. **Ligar o banco:** em *Storage*, conecte o banco ao projeto e faça um novo deploy.
+4. **Variáveis:** crie as da tabela acima.
+5. **Endereço do login:** no Supabase, *Authentication → URL Configuration*: coloque o endereço do site em *Site URL* e em *Redirect URLs*.
+
+## Pendências
+
+- [ ] Deixar este repositório privado no GitHub (hoje está público; não há senhas nele, mas o código fica visível).
+- [ ] Ligar a leitura das planilhas no Drive (`GOOGLE_SERVICE_ACCOUNT`), se for usar.
+- [ ] Revisar as recomendações de segurança do Supabase (*Advisors*).
+
+## Histórico
+
+| Data | O quê |
+|---|---|
+| out/2026 | Reorganização por times; versão anterior no branch `v1-estavel`; cópia do banco na tabela `docs_backup_20261023`. |
+| 25/11/2026 | Decisão: o conteúdo vai para o Pode Postar. |
+| 14/12/2026 | Pauta da equipe, Calendário, Aprovações, Publicações e Kanban saem do menu. Início ganha o dashboard do Pode Postar, o checklist automático e o Escopo × entregue. Nova aba Revisão de planilhas. |
+| 15/12/2026 | Visão única para a equipe, alertas do Pode Postar, comentários no checklist e nas planilhas, limpeza das notificações, visual novo. |
