@@ -27,6 +27,8 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 - O botão **Trocar de mês** avança para o mês seguinte; o botão da pasta abre direto a pasta 2027 do cliente.
 - Cada planilha tem comentários (planejamento e gestão escrevem; cada um apaga só o que escreveu).
 
+**Dashboards** (Diretoria e Head): *Dashboard de conteúdo* e *Status dos conteúdos* do Pode Postar abertos por inteiro, *Desempenho individual* pelas tarefas do Pode Postar (por pessoa e por mês: abertas, atrasadas, vencem em 7 dias, concluídas no mês, % no prazo e tarefas de ajuste, com a lista das atrasadas) e *Relatórios* (os antigos e os backups). O Pode Postar não informa a data de conclusão da tarefa; o sistema anota quando vê cada tarefa concluída pela primeira vez (`docs` col `pp`, id `conclusoes`), então o "no prazo" vale a partir de 15/12/2026.
+
 **Clientes → ficha → aba Pode Postar:** situação dos conteúdos, próximos posts, pedidos de ajuste com o comentário do cliente e métricas dos últimos 90 dias.
 
 **Fora do menu (código e dados guardados):** Pauta da equipe, Kanban, Calendário, Aprovações e Publicações. Para voltar a mostrar uma seção, tire o nome dela de `OCULTAS` no `index.html`.
@@ -37,7 +39,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 
 | Arquivo | O que faz | Precisa de |
 |---|---|---|
-| `api/podepostar.js` | Lê o Pode Postar pelo servidor: dashboard e alertas (`tipo=dash`), entregas do mês para o checklist e o escopo (`tipo=entregas`), ficha do cliente (`tipo=cliente`) e Sua fila (`tipo=fila`). Guarda os dados por 5 a 10 minutos (o Pode Postar aceita ~40 consultas por minuto). Só responde para quem está logado na equipe. | `PODEPOSTAR_TOKEN` |
+| `api/podepostar.js` | Lê o Pode Postar pelo servidor: dashboard e alertas (`tipo=dash`), entregas do mês para o checklist e o escopo (`tipo=entregas`), ficha do cliente (`tipo=cliente`), Sua fila (`tipo=fila`) e desempenho individual (`tipo=desempenho&mes=AAAA-MM`). Guarda os dados por 5 a 10 minutos (o Pode Postar aceita ~40 consultas por minuto). Só responde para quem está logado na equipe. | `PODEPOSTAR_TOKEN` |
 | `api/planilhas.js` | Lê as planilhas de pauta no Google Drive e diz, por cliente e mês, se estão preenchidas (conta os posts com Conteúdo ou Legenda). Ignora a pasta "Já usado". | `GOOGLE_SERVICE_ACCOUNT` |
 | `api/portal.js` | Portal do cliente `/c/<token>` (link antigo de aprovação). Não gera mais notificação de aprovação ou ajuste. | — |
 | `api/briefing.js` | Onboarding do cliente `/o/<token>`. | — |

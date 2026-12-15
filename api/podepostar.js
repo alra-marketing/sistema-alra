@@ -3,6 +3,7 @@
 //   entregas: conteúdos do mês atual e do próximo, por cliente, com mídia (checklist automático e escopo × entregue)
 //   cliente&id=<id no Pode Postar>: resumo, métricas de 90 dias e pedidos de ajuste (ficha do cliente)
 //   fila: tarefas abertas da pessoa logada (ligada pelo ppId do cadastro em Pessoas)
+//   desempenho&mes=AAAA-MM: desempenho individual pelas tarefas do Pode Postar (Dashboards)
 // Lê o Pode Postar pelo servidor MCP dele, com a chave em PODEPOSTAR_TOKEN (variável de ambiente na Vercel).
 // A chave nunca vai ao navegador. Só membros da equipe logados recebem os dados.
 const db = require("./_supa");
@@ -89,6 +90,36 @@ async function fila(ppId) {
     .sort((a, b) => String(a.prazo || "9999").localeCompare(String(b.prazo || "9999"))) };
 }
 
+/* Desempenho individual. O Pode Postar não informa quando a tarefa foi concluída; o sistema anota a primeira vez
+   que vê cada tarefa concluída (doc pp/conclusoes). As que já estavam concluídas antes disso ficam sem data
+   e não entram no cálculo de "no prazo". */
+async function desempenho(mes) {
+  const hoje = ymdBR(Date.now()), em7 = addDays(hoje, 7);
+  let itens = [], off = 0;
+  for (let i = 0; i < 15 && off != null; i++) { const j = await pp("buscar_tarefas", { somente_abertas: false, limite: 100, offset: off }); itens = itens.concat(j.itens || []); off = (j.itens || []).length ? j.proximo_offset : null; }
+  const reg = (await db.getDoc("pp", "conclusoes")) || { inicio: new Date().toISOString(), t: {} }, primeira = !Object.keys(reg.t).length;
+  let mudou = false;
+  itens.forEach(t => { if (t.concluida && !reg.t[t.id]) { reg.t[t.id] = { em: primeira ? null : new Date().toISOString() }; mudou = true; } if (!t.concluida && reg.t[t.id]) { delete reg.t[t.id]; mudou = true; } });
+  if (mudou) await db.setDocs([{ col: "pp", id: "conclusoes", data: reg }]);
+  const noMes = d => d && String(d).slice(0, 7) === mes, ajuste = t => /^ajuste/i.test(t.titulo || "");
+  const P = {}, pes = r => P[r.id] = P[r.id] || { id: r.id, nome: clean(r.nome, 60), abertas: 0, atrasadas: 0, prox7: 0, concluidasMes: 0, comData: 0, noPrazo: 0, ajustesMes: 0, tarefasMes: 0, listaAtrasadas: [] };
+  itens.forEach(t => (t.responsaveis || []).forEach(r => {
+    const p = pes(r), c = reg.t[t.id], dataC = c && c.em ? ymdBR(c.em) : null;
+    if (noMes(t.prazo)) p.tarefasMes++;
+    if (!t.concluida) {
+      p.abertas++;
+      if (t.prazo && t.prazo < hoje) { p.atrasadas++; p.listaAtrasadas.push({ numero: t.numero, titulo: clean(t.titulo, 100), prazo: t.prazo, clientes: (t.clientes || []).map(x => clean(x, 40)) }); }
+      else if (t.prazo && t.prazo <= em7) p.prox7++;
+    } else if (dataC ? noMes(dataC) : noMes(t.prazo)) {
+      p.concluidasMes++;
+      if (dataC && t.prazo) { p.comData++; if (dataC <= t.prazo) p.noPrazo++; }
+    }
+    if (ajuste(t) && noMes(t.prazo)) p.ajustesMes++;
+  }));
+  const pessoas = Object.values(P).map(p => ({ ...p, listaAtrasadas: p.listaAtrasadas.sort((a, b) => a.prazo.localeCompare(b.prazo)).slice(0, 5) })).sort((a, b) => b.atrasadas - a.atrasadas || b.abertas - a.abertas || a.nome.localeCompare(b.nome, "pt-BR"));
+  return { geradoEm: new Date().toISOString(), mes, registroDesde: reg.inicio, totalTarefas: itens.length, semResponsavel: itens.filter(t => !(t.responsaveis || []).length && !t.concluida).length, pessoas };
+}
+
 async function montar() {
   const hoje = ymdBR(Date.now()), de = addDays(hoje, -7), ate = addDays(hoje, 30);
   let itens = [], off = 0;
@@ -142,6 +173,7 @@ module.exports = async (req, res) => {
     const tipo = String(req.query.tipo || "dash");
     if (tipo === "entregas") return res.status(200).json(await memo("entregas", 10 * 60000, entregas));
     if (tipo === "cliente") return res.status(200).json(await memo("cliente:" + req.query.id, 10 * 60000, () => clienteInfo(req.query.id)));
+    if (tipo === "desempenho") { const mes = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(req.query.mes || "")) ? req.query.mes : ymdBR(Date.now()).slice(0, 7); return res.status(200).json(await memo("desempenho:" + mes, 10 * 60000, () => desempenho(mes))); }
     if (tipo === "fila") { const id = minha && minha.data.ppId; return res.status(200).json(await memo("fila:" + (id || me), 3 * 60000, () => fila(id))); }
     if (!cache || Date.now() - cache.em > CACHE_MS || req.query.novo === "1" && Date.now() - cache.em > 60000) cache = { em: Date.now(), dados: await montar() };
     return res.status(200).json(cache.dados);

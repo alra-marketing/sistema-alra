@@ -2928,7 +2928,7 @@ function ppGet(tipo, id){
         else if (mode !== "db" || !sb) throw new Error("Os dados do Pode Postar aparecem no sistema publicado.");
         else {
           const {data:{session}} = await sb.auth.getSession();
-          const r = await fetch(`/api/podepostar?tipo=${tipo}${id ? "&id=" + encodeURIComponent(id) : ""}`, {headers:{authorization:"Bearer " + ((session || {}).access_token || "")}});
+          const r = await fetch(`/api/podepostar?tipo=${tipo}${id ? (tipo === "desempenho" ? "&mes=" : "&id=") + encodeURIComponent(id) : ""}`, {headers:{authorization:"Bearer " + ((session || {}).access_token || "")}});
           const j = await r.json().catch(() => ({}));
           if (!r.ok) throw new Error(j.error || "Não foi possível ler o Pode Postar.");
           st.data = j; st.err = null;
@@ -2941,6 +2941,10 @@ function ppGet(tipo, id){
 }
 function ppDemo(tipo, id){
   const iso = n => new Date(Date.now() + n * 86400e3).toISOString();
+  if (tipo === "desempenho") return {mes:id, geradoEm:new Date().toISOString(), registroDesde:new Date(Date.now()-5*86400e3).toISOString(), totalTarefas:120, semResponsavel:1, pessoas:[
+    {id:"a",nome:"Elisa",abertas:16,atrasadas:3,prox7:9,concluidasMes:42,comData:30,noPrazo:26,ajustesMes:2,tarefasMes:50,listaAtrasadas:[{numero:1702,titulo:"Arte · Promoção de janeiro",prazo:ymd(addDays(TODAY,-2)),clientes:["Café Bruma"]}]},
+    {id:"b",nome:"Fábio",abertas:8,atrasadas:5,prox7:2,concluidasMes:12,comData:10,noPrazo:6,ajustesMes:1,tarefasMes:19,listaAtrasadas:[{numero:1690,titulo:"Vídeo · Bastidores",prazo:ymd(addDays(TODAY,-4)),clientes:["Academia Pulso"]}]},
+    {id:"c",nome:"Diego",abertas:5,atrasadas:0,prox7:3,concluidasMes:20,comData:15,noPrazo:15,ajustesMes:4,tarefasMes:24,listaAtrasadas:[]}]};
   if (tipo === "fila") return {itens:[{numero:1802,titulo:"Ajuste de conteúdo · Café Bruma · Promoção de janeiro",status:"A fazer",prazo:ymd(addDays(TODAY,-1)),clientes:["Café Bruma"],prioridade:"alta"},{numero:1810,titulo:"Edição do reels · Academia Pulso",status:"Fazendo",prazo:ymd(addDays(TODAY,2)),clientes:["Academia Pulso"]}]};
   if (tipo === "cliente") return {resumo:{rascunho:3,em_aprovacao:5,em_ajuste:1,aprovados:8,atrasados:1}, proximos:[{numero:120,titulo:"Feed · Seg",etapa:"em_aprovacao",data:iso(2)},{numero:121,titulo:"Feed · Qua",etapa:"rascunho",data:iso(4)}],
     metricas:{redes:[{rede:"instagram",posts:30,alcance:2006,curtidas:143,comentarios:1,salvamentos:1,compartilhamentos:9,engajamento_medio:8.21}], melhores:[{titulo:"Dia do cliente: celebramos quem confia no nosso trabalho",rede:"instagram",data:iso(-40),link:"https://www.instagram.com/",alcance:126,curtidas:19,engajamento:15.87}]},
@@ -3008,7 +3012,7 @@ function ppAlertasHTML(){
     + bloco(A.ajustes, "comment", "pessego", A.ajustes.total === 1 ? "pedido de ajuste do cliente" : "pedidos de ajuste do cliente", "", x => "publica " + quando(x.data));
   return html ? `<section class="card alerts"><div class="spread"><div><div class="eyebrow">Pode Postar</div><h2>Alertas</h2></div><span class="muted" style="font-size:12px">Aprovação vencendo: ainda em aprovação com data passada ou nos próximos 2 dias</span></div><div class="algrid">${html}</div></section>` : "";
 }
-function ppDashHTML(){
+function ppDashHTML(modo){
   const st = ui.pp || {};
   if (!st.at && !st.busy) setTimeout(() => ppLoad(), 0);
   const d = st.data, hora = x => new Date(x).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit", timeZone:"America/Sao_Paulo"});
@@ -3028,6 +3032,7 @@ function ppDashHTML(){
     <div class="dleg">${PP_ET.map(([s, l, c]) => `<span ${cnt(s) ? "" : 'style="opacity:.45"'}><i style="background:var(--s-${c})"></i>${l} <b>${cnt(s)}</b></span>`).join("")}</div>
     <div class="tbw ppcli"><table class="tb"><thead><tr><th>Cliente</th>${PP_ET.map(e => `<th class="num">${e[1]}</th>`).join("")}<th class="num">Atrasados</th></tr></thead><tbody>${(d.clientes || []).map(c => `<tr><td><b>${esc(c.cliente)}</b></td>${PP_ET.map(e => `<td class="num">${c[e[0]] || 0}</td>`).join("")}<td class="num" ${c.atrasados ? 'style="color:var(--danger);font-weight:700"' : ""}>${c.atrasados || 0}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted" style="font-size:12.5px">Nenhum conteúdo no período.</p>`}
   </section>`;
+  if (modo) return banner + (modo === "dash" ? full1 : full2).replace(/<button type="button" class="btn sm" data-act="ppOpen" data-k=""[^>]*>Recolher<\/button>/, "");
   if (ui.ppOpen === "dash") return banner + full1;
   if (ui.ppOpen === "status") return banner + full2;
   // Cartões compactos: o mouse por cima mostra uma prévia; o clique abre a seção inteira aqui mesmo.
@@ -3134,13 +3139,30 @@ function desempenhoHTML(){
     ${det ? `<section class="card"><div class="spread"><div class="row" style="gap:10px">${av(det.m.id, 36)}<div><h2>${esc(det.m.nome)}</h2><span class="muted" style="font-size:12px">${esc(det.m.cargo || "")} · ${esc(TIMES[timeOf(det.m)])}</span></div></div><button type="button" class="linkbtn" data-act="dbPerson" data-pid="">Fechar</button></div>
       ${det.s.ps.length ? `<div class="list">${sortP(det.s.ps).map(p => `<button type="button" class="li" data-open="${esc(p.id)}"><span class="th">${isTask(p) ? `<span class="tkb">✓</span>` : thumb(p)}</span><span style="min-width:0"><span class="t">${esc(titleOf(p))}</span><span class="m">${cliTag(cli(p.clienteId))}<span>${esc(canal(p).label)}</span><span class="tnum">produção ${esc(fmtShort(prodDate(p)))}</span>${lateFor(p) ? `<span class="flag">Atrasada</span>` : doneFor(p) ? `<span class="pill t-ok">Concluída</span>` : ""}</span></span><span class="row">${pillP(p)}</span></button>`).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma pauta com data de produção neste mês.</p>`}</section>` : ""}`;
 }
+/* Desempenho individual pelas tarefas do Pode Postar (por mês). */
+function ppDesempenhoHTML(){
+  const mes = ui.dpMes || ym(TODAY), mD = new Date(mes + "-01T12:00:00"), st = ppGet("desempenho", mes), d = st.data;
+  const ctl = `<div class="row"><button type="button" class="btn sm" data-act="dpMes" data-d="-1" aria-label="Mês anterior">‹</button><b style="min-width:9em;text-align:center">${esc(monthLabel(mD))}</b><button type="button" class="btn sm" data-act="dpMes" data-d="1" aria-label="Próximo mês">›</button></div>`;
+  const head = `<div class="spread"><div><div class="eyebrow">Pode Postar · tarefas</div><h2>Desempenho individual</h2></div>${ctl}</div>`;
+  if (!d) return `<section class="card">${head}<p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Lendo as tarefas do Pode Postar…"}</p></section>`;
+  const L = d.pessoas.filter(p => p.abertas || p.tarefasMes || p.concluidasMes), sum = k => L.reduce((a, p) => a + (p[k] || 0), 0);
+  const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—", nome = p => { const x = S.pessoas.find(m => m.ppId === p.id); return x ? x.nome : p.nome; };
+  const quando = x => fmtD(x, {day:"2-digit", month:"short"});
+  return `<section class="card">${head}
+    <div class="kpis">${kpiI("pecas", "lilas", sum("abertas"), "tarefas abertas")}${kpiI("bell", "verm", sum("atrasadas"), "atrasadas", sum("atrasadas") ? "bad" : "")}${kpiI("calendario", "pessego", sum("prox7"), "vencem em 7 dias")}${kpiI("aprovacoes", "verde", sum("concluidasMes"), "concluídas no mês")}${kpiI("publicacao", "agua", pct(sum("noPrazo"), sum("comData")), "entregues no prazo")}${kpiI("comment", "rosa", sum("ajustesMes"), "tarefas de ajuste no mês")}</div>
+    <div class="tbw"><table class="tb"><thead><tr><th>Pessoa</th><th class="num">Abertas</th><th class="num">Atrasadas</th><th class="num">Vencem em 7 dias</th><th class="num">Concluídas no mês</th><th class="num">No prazo</th><th class="num">Ajustes no mês</th><th style="width:20%">Concluídas / tarefas do mês</th></tr></thead><tbody>${L.map(p => `<tr><td><b>${esc(nome(p))}</b></td><td class="num">${p.abertas}</td><td class="num" ${p.atrasadas ? 'style="color:var(--danger);font-weight:700"' : ""}>${p.atrasadas}</td><td class="num">${p.prox7}</td><td class="num">${p.concluidasMes}</td><td class="num" title="${p.noPrazo} de ${p.comData} com data de conclusão registrada">${pct(p.noPrazo, p.comData)}</td><td class="num">${p.ajustesMes}</td><td><div class="bar"><i style="width:${p.tarefasMes ? Math.min(100, Math.round(p.concluidasMes / p.tarefasMes * 100)) : 0}%"></i></div></td></tr>`).join("")}</tbody></table></div>
+    ${L.some(p => p.listaAtrasadas.length) ? `<div class="algrid">${L.filter(p => p.listaAtrasadas.length).map(p => `<div class="alb"><div class="alh">${kic("bell", "verm")}<span><b>${p.atrasadas}</b> ${p.atrasadas === 1 ? "atrasada" : "atrasadas"} · ${esc(nome(p))}</span></div><ul>${p.listaAtrasadas.map(t => `<li><span>#${esc(t.numero)} · ${esc(t.titulo)}</span><small>${esc(t.clientes.join(", "))}${t.clientes.length ? " · " : ""}prazo ${esc(quando(t.prazo))}</small></li>`).join("")}</ul>${p.atrasadas > p.listaAtrasadas.length ? `<small class="muted">+${p.atrasadas - p.listaAtrasadas.length} no Pode Postar</small>` : ""}</div>`).join("")}</div>` : ""}
+    <p class="muted" style="font-size:11.5px">Concluídas no mês: pela data em que o sistema viu a tarefa concluída (ou pelo prazo, para as que já estavam concluídas antes de ${esc(fmtD(new Date(d.registroDesde), {day:"2-digit", month:"short"}))}). "No prazo" conta só as concluídas a partir dessa data. Ajustes: tarefas cujo título começa com "Ajuste".${d.semResponsavel ? ` ${d.semResponsavel} ${d.semResponsavel === 1 ? "tarefa aberta está" : "tarefas abertas estão"} sem responsável.` : ""}</p>
+  </section>`;
+}
 function dashboardsHTML(){
   if (!ui.dbMonth) ui.dbMonth = firstOfMonth(TODAY);
-  const tabs = [["indicadores","Indicadores"],["desempenho","Desempenho individual"],["relatorios","Relatórios"]];
-  if (!tabs.some(t => t[0] === ui.dbTab)) ui.dbTab = "indicadores";
+  // 15/12/2026: Dashboards hospeda os dois dashboards do Pode Postar e o desempenho individual pelas tarefas do Pode Postar.
+  const tabs = [["conteudo","Dashboard de conteúdo"],["status","Status dos conteúdos"],["desempenho","Desempenho individual"],["relatorios","Relatórios"]];
+  if (!tabs.some(t => t[0] === ui.dbTab)) ui.dbTab = "conteudo";
   const unreadRel = S.notifs.filter(n => n.para === ui.me && !n.lida && n.relId).length;
-  const body = ui.dbTab === "indicadores" ? indicadoresHTML() : ui.dbTab === "desempenho" ? desempenhoHTML() : relatoriosHTML(true);
-  return `<div><div class="eyebrow">Time B e Diretoria</div><h1>Dashboards</h1></div><div class="tabs" role="group">${tabs.map(([k, l]) => `<button type="button" data-act="dbTab" data-tab="${k}" aria-pressed="${ui.dbTab === k}">${l}${k === "relatorios" && unreadRel ? ` <span class="pill t-accent">${unreadRel}</span>` : ""}</button>`).join("")}</div>${body}`;
+  const body = ui.dbTab === "conteudo" ? ppDashHTML("dash") : ui.dbTab === "status" ? ppDashHTML("status") : ui.dbTab === "desempenho" ? ppDesempenhoHTML() : relatoriosHTML(true);
+  return `<div><div class="eyebrow">Diretoria e Head · dados do Pode Postar</div><h1>Dashboards</h1></div><div class="tabs" role="group">${tabs.map(([k, l]) => `<button type="button" data-act="dbTab" data-tab="${k}" aria-pressed="${ui.dbTab === k}">${l}${k === "relatorios" && unreadRel ? ` <span class="pill t-accent">${unreadRel}</span>` : ""}</button>`).join("")}</div>${body}`;
 }
 
 /* ================= configurações (Time A) ================= */
@@ -4807,6 +4829,7 @@ document.addEventListener("click", async ev => {
     case "confirmGo": { const cf = u.confirm || {}; const n = archivePecas(cf.ids || []); ui.modal = null; ui.tmp = {}; toast(n ? "Pauta excluída: está em Arquivadas." : "Só o planejamento desta pauta pode excluir."); render(); break; }
     case "backupNow": { if (mode !== "db") break; ui.tmp.bkBusy = true; render(); (async () => { try { const {data:{session}} = await sb.auth.getSession(); const r = await fetch("/api/cron-backup", {method:"POST", headers:{authorization:"Bearer " + ((session || {}).access_token || "")}}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Não foi possível fazer o backup."); toast(`Backup feito: ${j.docs} registros salvos.`); } catch(e) { toast(e.message); } ui.tmp.bkBusy = false; render(); })(); break; }
     case "newPeca": ui.tmp = {cid:d.cid}; ui.modal = "newPeca"; fillOverlay(); break;
+    case "dpMes": { const n = +d.d, m = new Date((ui.dpMes || ym(TODAY)) + "-01T12:00:00"); ui.dpMes = ym(addMonths(m, n)); render(); break; }
     case "ppOpen": ui.ppOpen = d.k || null; render(); break;
     case "ppReload": ppLoad(true); ui.ppc = {}; break;
     case "escMes": ui.escMes = +d.d; render(); break;
