@@ -236,6 +236,16 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .dleg button i{width:10px;height:10px;border-radius:3px;display:inline-block}
 .dleg b{font-variant-numeric:tabular-nums}
 .stack span{height:100%;min-width:4px}.dleg span{display:inline-flex;align-items:center;gap:6px;font-weight:600;padding:2px 0}.dleg span i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.hcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;align-items:start}
+.hcw{position:relative;min-height:168px}.hcard{all:unset;box-sizing:border-box;cursor:pointer;position:absolute;top:0;left:0;right:0;z-index:1;display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);transition:box-shadow .18s,transform .18s,border-color .18s}
+.hcard:hover,.hcard:focus-visible{z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.12);transform:translateY(-1px);border-color:var(--accent)}
+.hcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hc-h{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.hc-h b{display:block;font-size:15px}.hc-go{font-size:12px;font-weight:700;color:var(--accent);opacity:0;transition:opacity .18s}.hcard:hover .hc-go,.hcard:focus-visible .hc-go{opacity:1}
+.hc-n{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--muted)}.hc-n b{display:block;font-size:20px;color:var(--fg);font-variant-numeric:tabular-nums}.hc-n .hot b{color:var(--accent)}.hc-n .bad b{color:var(--danger)}
+.hcard .stack{height:10px}
+.hc-more{display:grid;gap:8px;max-height:0;opacity:0;overflow:hidden;transition:max-height .25s ease,opacity .2s}.hcard:hover .hc-more,.hcard:focus-visible .hc-more{max-height:320px;opacity:1}
+.hc-t{display:block;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}.hc-f{font-size:11.5px}
+@media (hover:none),(max-width:700px){.hc-go{opacity:1}.hcw{min-height:0}.hcard{position:relative}}
 .ppcli{max-height:380px;overflow:auto}.ppcli thead th{position:sticky;top:0;background:var(--surface);z-index:1}
 .mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .mcal .h{font-size:10px;font-weight:700;color:var(--faint);text-align:center;text-transform:uppercase}
@@ -2938,16 +2948,32 @@ function ppDashHTML(){
   const li = x => { const e = ppEt(x.etapa); return `<li class="${x.atrasado ? "al" : x.etapa === "publicado" ? "ok" : ""}"><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(x.cliente)} · ${esc(e[1])} · ${esc(quando(x.data))}${x.atrasado ? " · atrasado" : ""}</small></li>`; };
   const n = d.total || 0, cnt = k => (d.status || {})[k] || 0;
   const k = (v, l, cls) => `<div class="kpi ${cls || ""}"><b>${v}</b><span>${l}</span></div>`;
-  return `${st.err ? `<div class="banner"><div><b>Não foi possível atualizar o Pode Postar</b><p class="muted" style="font-size:12.5px">${esc(st.err)} Mostrando os últimos dados lidos.</p></div></div>` : ""}
-  <section class="card">${head}
+  const banner = `${st.err ? `<div class="banner"><div><b>Não foi possível atualizar o Pode Postar</b><p class="muted" style="font-size:12.5px">${esc(st.err)} Mostrando os últimos dados lidos.</p></div></div>` : ""}`;
+  const full1 = `<section class="card">${head.replace("<div class=\"row\">", "<div class=\"row\"><button type=\"button\" class=\"btn sm\" data-act=\"ppOpen\" data-k=\"\">Recolher</button>")}
     <div class="kpis k5">${k(d.dia.total, "conteúdos para hoje")}${k(d.dia.publicados, "publicados hoje")}${k(cnt("em_aprovacao"), "em aprovação", cnt("em_aprovacao") ? "hot" : "")}${k(d.dia.emAjuste, "em ajuste")}${k(d.dia.atrasados, "atrasados", d.dia.atrasados ? "bad" : "")}</div>
     <div class="grid2"><div class="rsec"><h3>Resumo do dia</h3><ul>${d.dia.itens.length ? d.dia.itens.map(li).join("") : `<li><span>Nenhum conteúdo marcado para hoje.</span></li>`}</ul>${d.dia.total > d.dia.itens.length ? `<small class="muted">+${d.dia.total - d.dia.itens.length} para hoje no Pode Postar</small>` : ""}</div>
-      <div class="rsec"><h3>Atividades recentes · últimas publicações</h3><ul>${(d.recentes || []).length ? d.recentes.map(li).join("") : `<li><span>Nenhuma publicação recente.</span></li>`}</ul></div></div></section>
-  <section class="card"><div class="spread"><h2>Status dos conteúdos</h2><span class="muted tnum" style="font-size:12px">${n} conteúdos de ${esc(fmtD(d.periodo.de, {day:"2-digit", month:"short"}))} a ${esc(fmtD(d.periodo.ate, {day:"2-digit", month:"short"}))}</span></div>
+      <div class="rsec"><h3>Atividades recentes · últimas publicações</h3><ul>${(d.recentes || []).length ? d.recentes.map(li).join("") : `<li><span>Nenhuma publicação recente.</span></li>`}</ul></div></div></section>`;
+  const full2 = `<section class="card"><div class="spread"><h2>Status dos conteúdos</h2><button type="button" class="btn sm" data-act="ppOpen" data-k="" style="margin-left:auto;margin-right:12px">Recolher</button><span class="muted tnum" style="font-size:12px">${n} conteúdos de ${esc(fmtD(d.periodo.de, {day:"2-digit", month:"short"}))} a ${esc(fmtD(d.periodo.ate, {day:"2-digit", month:"short"}))}</span></div>
     ${n ? `<div class="stack" role="img" aria-label="Conteúdos por status">${PP_ET.map(([s, l, c]) => cnt(s) ? `<span style="flex:${cnt(s)};background:var(--s-${c})" title="${l}: ${cnt(s)} de ${n}"></span>` : "").join("")}</div>
     <div class="dleg">${PP_ET.map(([s, l, c]) => `<span ${cnt(s) ? "" : 'style="opacity:.45"'}><i style="background:var(--s-${c})"></i>${l} <b>${cnt(s)}</b></span>`).join("")}</div>
     <div class="tbw ppcli"><table class="tb"><thead><tr><th>Cliente</th>${PP_ET.map(e => `<th class="num">${e[1]}</th>`).join("")}<th class="num">Atrasados</th></tr></thead><tbody>${(d.clientes || []).map(c => `<tr><td><b>${esc(c.cliente)}</b></td>${PP_ET.map(e => `<td class="num">${c[e[0]] || 0}</td>`).join("")}<td class="num" ${c.atrasados ? 'style="color:var(--danger);font-weight:700"' : ""}>${c.atrasados || 0}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted" style="font-size:12.5px">Nenhum conteúdo no período.</p>`}
   </section>`;
+  if (ui.ppOpen === "dash") return banner + full1;
+  if (ui.ppOpen === "status") return banner + full2;
+  // Cartões compactos: o mouse por cima mostra uma prévia; o clique abre a seção inteira aqui mesmo.
+  const top = (l, cls) => l.slice(0, 3).map(x => `<li class="${cls ? cls(x) : ""}"><span>#${esc(x.numero)} · ${esc(x.titulo)}</span><small>${esc(x.cliente)} · ${esc(ppEt(x.etapa)[1])} · ${esc(quando(x.data))}</small></li>`).join("");
+  return banner + `<div class="hcards">
+    <div class="hcw"><button type="button" class="hcard" data-act="ppOpen" data-k="dash" aria-label="Abrir o Dashboard de conteúdo">
+      <span class="hc-h"><span><span class="eyebrow">Pode Postar</span><b>Dashboard de conteúdo</b></span><span class="hc-go">Abrir ›</span></span>
+      <span class="hc-n"><span><b>${d.dia.total}</b>para hoje</span><span><b>${d.dia.publicados}</b>publicados hoje</span><span class="${cnt("em_aprovacao") ? "hot" : ""}"><b>${cnt("em_aprovacao")}</b>em aprovação</span><span class="${d.dia.atrasados ? "bad" : ""}"><b>${d.dia.atrasados}</b>atrasados</span></span>
+      <span class="hc-more"><span class="rsec"><span class="hc-t">Hoje</span><ul>${d.dia.itens.length ? top(d.dia.itens, x => x.atrasado ? "al" : x.etapa === "publicado" ? "ok" : "") : `<li><span>Nenhum conteúdo para hoje.</span></li>`}</ul></span><span class="muted hc-f">Atualizado às ${esc(hora(d.geradoEm))} · clique para ver tudo</span></span>
+    </button></div>
+    <div class="hcw"><button type="button" class="hcard" data-act="ppOpen" data-k="status" aria-label="Abrir o Status dos conteúdos">
+      <span class="hc-h"><span><span class="eyebrow">Pode Postar</span><b>Status dos conteúdos</b></span><span class="hc-go">Abrir ›</span></span>
+      ${n ? `<span class="stack" aria-hidden="true">${PP_ET.map(([s, l, c]) => cnt(s) ? `<span style="flex:${cnt(s)};background:var(--s-${c})"></span>` : "").join("")}</span>` : ""}
+      <span class="hc-n"><span><b>${n}</b>conteúdos</span><span class="${(d.clientes || []).some(c => c.atrasados) ? "bad" : ""}"><b>${(d.clientes || []).filter(c => c.atrasados).length}</b>clientes com atraso</span></span>
+      <span class="hc-more"><span class="dleg">${PP_ET.map(([s, l, c]) => `<span ${cnt(s) ? "" : 'style="opacity:.45"'}><i style="background:var(--s-${c})"></i>${l} <b>${cnt(s)}</b></span>`).join("")}</span><span class="muted hc-f">${esc(fmtD(d.periodo.de, {day:"2-digit", month:"short"}))} a ${esc(fmtD(d.periodo.ate, {day:"2-digit", month:"short"}))} · clique para ver por cliente</span></span>
+    </button></div></div>`;
 }
 function resumoDiaHTML(){
   const units = unitScope().map(id => S.unidades.find(u => u.id === id)).filter(Boolean);
@@ -4710,6 +4736,7 @@ document.addEventListener("click", async ev => {
     case "confirmGo": { const cf = u.confirm || {}; const n = archivePecas(cf.ids || []); ui.modal = null; ui.tmp = {}; toast(n ? "Pauta excluída: está em Arquivadas." : "Só o planejamento desta pauta pode excluir."); render(); break; }
     case "backupNow": { if (mode !== "db") break; ui.tmp.bkBusy = true; render(); (async () => { try { const {data:{session}} = await sb.auth.getSession(); const r = await fetch("/api/cron-backup", {method:"POST", headers:{authorization:"Bearer " + ((session || {}).access_token || "")}}); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || "Não foi possível fazer o backup."); toast(`Backup feito: ${j.docs} registros salvos.`); } catch(e) { toast(e.message); } ui.tmp.bkBusy = false; render(); })(); break; }
     case "newPeca": ui.tmp = {cid:d.cid}; ui.modal = "newPeca"; fillOverlay(); break;
+    case "ppOpen": ui.ppOpen = d.k || null; render(); break;
     case "ppReload": ppLoad(true); ui.ppc = {}; break;
     case "escMes": ui.escMes = +d.d; render(); break;
     case "envCom": { const key = d.cid + "|" + d.ef; ui.envCom = ui.envCom === key ? null : key; render(); setTimeout(() => { const ta = document.getElementById("enc-" + d.cid + "-" + d.ef); if (ta && ui.envCom === key) ta.focus(); }, 0); break; }
