@@ -2111,7 +2111,6 @@ function infoHTML(c, edit){
   return `<div class="scopebar"><span class="eyebrow">Escopo</span>${scope.map(([n, t]) => `<span class="sc"><b>${esc(n)}</b> ${esc(t)}</span>`).join("") || `<span class="muted">Sem escopo definido</span>`}</div>
     <div class="grid2"><div class="card"><h2>Cadastro e aprovação</h2><dl class="kv"><dt>Status</dt><dd>${esc(c.status || "Ativo")}</dd><dt>Categoria</dt><dd>${esc(c.categoria || "—")}</dd><dt>Segmento</dt><dd>${esc(c.segmento || "—")}</dd><dt>Unidade</dt><dd>${esc(unidade(c.unidade).nome)}</dd><dt>Quem aprova</dt><dd>${contatoHTML(c)}</dd><dt>Periodicidade</dt><dd>${c.aprovacao === "semanal" ? "Semanal" : "Mensal"}, enviar ${Number(c.antecedencia) || 7} dias antes</dd>${c.notas ? `<dt>Particularidades</dt><dd style="white-space:pre-wrap">${esc(c.notas)}</dd>` : ""}</dl><div class="row"><button type="button" class="btn sm" data-act="previewCli" data-cid="${esc(c.id)}">Ver prévia do cliente</button></div></div>
       <div class="card"><h2>Equipe</h2><dl class="kv"><dt>Planejamento</dt><dd>${ppl(sq.planejamento)}</dd><dt>Produção</dt><dd>${ppl(sq.producao)}</dd><dt>Social media</dt><dd>${ppl(sq.social)}</dd><dt>Atendimento</dt><dd>${ppl(atendimentoDe(c))}</dd><dt>Tráfego</dt><dd>${ppl(sq.trafego)}</dd></dl></div></div>
-    ${portalLinkHTML(c)}
     <section class="card"><div class="spread"><div><div class="eyebrow">Para o time de criação</div><h2>Especificações da marca</h2></div>${edit && !editing ? `<button type="button" class="btn sm" data-act="editCri" data-cid="${esc(c.id)}">Editar</button>` : ""}</div>
       <p class="muted" style="font-size:12.5px">Logos, manual e elementos gráficos ficam na aba Materiais (categorias Logo, Manual da marca e Elemento gráfico). Aqui ficam as especificações.</p>${editing ? criEdit : criView}</section>
     `;
@@ -3984,7 +3983,7 @@ function dashHTML(c){
 function hubHTML(){
   const c = S.clientes.find(x => x.id === ui.hubId);
   if (!c) { ui.view = "clientes"; return clientesHTML(); }
-  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["captacoes","Captações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : []),["feedbacks","Feedbacks"]];
+  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : []),["feedbacks","Feedbacks"]];
   if (!tabs.some(t => t[0] === ui.hubTab)) ui.hubTab = "geral";
   const edit = canEditClient(c);
   let body = "";
