@@ -2963,7 +2963,6 @@ function inicioHTML(){
     ${suaFilaHTML()}
     ${(T !== "C" || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : ""}
     <section class="card"><div class="spread"><h2>Captações dos próximos 7 dias</h2><button type="button" class="linkbtn" data-view="captacoes">Abrir captações</button></div>${caps.length ? `<div class="list">${caps.map(capLi).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma captação agendada nos próximos 7 dias.</p>`}</section>
-    ${T !== "C" ? planilhasDriveHTML(vc) : ""}
     ${T !== "C" ? stepsHTML() : ""}`;
 }
 
