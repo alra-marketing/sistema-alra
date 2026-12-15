@@ -219,6 +219,7 @@ table.tb{width:100%;border-collapse:collapse;font-size:13px}
 .rad .per{font-size:12px;color:var(--muted)}
 .envtb{table-layout:fixed;width:100%}.envtb td{border-right:1px solid var(--line)}.envtb td:last-child{border-right:0}
 .envcell{display:flex;align-items:center;justify-content:space-between;gap:6px}.envdrv{display:inline-flex;color:var(--muted);flex:none;padding:4px;border-radius:6px}.envdrv:hover{color:var(--fg);background:var(--raised)}.envdrv svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round}
+.plrow td{background:var(--raised)}.plcom{display:grid;gap:10px;padding:4px 0}.plcl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.plcl li{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface)}.plcl li p{margin:4px 0 0;white-space:pre-wrap;font-size:13px}.plcl li div{font-size:12px}.plcf{display:flex;gap:8px;align-items:flex-end}.plcf textarea{flex:1;resize:vertical}
 .envck{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px}.envck input{accent-color:var(--accent);width:16px;height:16px;flex:none}.envck input:checked+span{text-decoration:line-through;color:var(--muted)}
 .bar{height:6px;border-radius:99px;background:var(--surface);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:99px}
 .dl{font-size:12px;font-weight:700}.dl.late{color:var(--danger)}.dl.soon{color:var(--warn)}.dl.fine{color:var(--muted);font-weight:600}
@@ -3159,6 +3160,15 @@ function planilhasDriveHTML(vc){
     <div class="grid2"><div class="rsec"><h3>Preenchidas no Drive · ${ok.length}</h3><ul>${ok.length ? ok.map(c => li(c, true)).join("") : `<li><span>Nenhuma planilha preenchida ainda.</span></li>`}</ul></div>
       <div class="rsec"><h3>Não preenchidas no Drive · ${nao.length}</h3><ul>${nao.length ? nao.map(c => li(c, false)).join("") : `<li class="ok"><span>Todas as planilhas estão preenchidas.</span></li>`}</ul></div></div></section>`;
 }
+/* Comentários por planilha (cliente × mês), em c.planilhas[mes].comentarios = [{id, por, em, texto}].
+   Planejamento e gestão escrevem; os outros só leem. Cada um apaga só o que escreveu. */
+const podeComentarPlan = () => isDir() || isHead() || has("planejamento");
+function planComHTML(c, mes){
+  const l = (planOf(c, mes).comentarios || []).slice().sort((a, b) => String(a.em).localeCompare(String(b.em)));
+  const quando = x => new Date(x).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
+  return `<div class="plcom">${l.length ? `<ul class="plcl">${l.map(x => `<li><div><b>${esc(person(x.por) ? person(x.por).nome.split(" ")[0] : "Alguém")}</b> <span class="muted">${esc(quando(x.em))}</span>${x.por === ui.me ? ` <button type="button" class="linkbtn" data-act="planComDel" data-cid="${esc(c.id)}" data-pm="${mes}" data-i="${esc(x.id)}">Apagar</button>` : ""}</div><p>${esc(x.texto)}</p></li>`).join("")}</ul>` : `<p class="muted" style="font-size:12.5px">Nenhum comentário sobre a planilha de ${esc(monthLabel(new Date(mes + "-01T12:00:00")).toLowerCase())}.</p>`}
+    ${podeComentarPlan() ? `<div class="plcf"><textarea class="inp" id="plc-${esc(c.id)}" rows="2" maxlength="2000" placeholder="Comente sobre a planilha de ${esc(c.nome)}…"></textarea><button type="button" class="btn sm primary" data-act="planComSend" data-cid="${esc(c.id)}" data-pm="${mes}">Comentar</button></div>` : `<p class="muted" style="font-size:12px">Só o planejamento e a gestão comentam aqui.</p>`}</div>`;
+}
 function planilhasHTML(){
   const T = myTime(), cls = (visaoUnica() || T !== "C" || has("planejamento")) ? envioCls(visibleClients()).filter(temFeed) : [];
   const mes = planMes(), mD = new Date(mes + "-01T12:00:00"), atual = ym(addMonths(firstOfMonth(TODAY), 1));
@@ -3167,13 +3177,15 @@ function planilhasHTML(){
   if (!cls.length) return head + `<div class="empty"><h2>Nenhum cliente com escopo de feed</h2><p>Os clientes aparecem aqui quando têm feed no escopo.</p></div>`;
   drvGet(mes);
   const D = c => drvOf(c, mes), M = c => { const m = planOf(c, mes), d = D(c); return d && d.status === "preenchida" && !m.planilha ? Object.assign({}, m, {planilha: true, auto: true}) : m; }, feitas = cls.filter(c => M(c).planilha), rev = cls.filter(c => M(c).revisado), aguard = feitas.filter(c => !M(c).revisado);
-  const rows = cls.map(c => { const m = M(c), d = D(c), link = c.drivePlan || c.drive;
+  ui.planCom = ui.planCom || {};
+  const rows = cls.map(c => { const m = M(c), d = D(c), link = c.drivePlan || c.drive, nc = (planOf(c, mes).comentarios || []).length, aberto = ui.planCom[c.id];
     return `<tr><td><b>${esc(c.nome)}</b></td>
       <td><label class="envck" ${m.auto ? 'title="Marcado automaticamente: a planilha está preenchida no Drive"' : ""}><input type="checkbox" data-plan="${esc(c.id)}" data-pm="${mes}" data-ef="planilha" ${m.planilha ? "checked" : ""} ${m.auto ? "disabled" : ""}><span>Feita</span></label>${m.auto ? "" : quemQuando(m, "planilha")}${d ? `<small class="muted" style="display:block;font-size:11px;margin:2px 0 0 26px;${d.status === "preenchida" ? "color:var(--ok)" : ""}">${esc(d.status === "parcial" ? "Drive: " + drvSub(d) : DRV_TXT[d.status])}</small>` : ""}</td>
       <td><label class="envck" ${m.planilha ? "" : 'title="Liberado quando a planilha estiver feita" style="opacity:.5;cursor:not-allowed"'}><input type="checkbox" data-plan="${esc(c.id)}" data-pm="${mes}" data-ef="revisado" ${m.revisado ? "checked" : ""} ${m.planilha ? "" : "disabled"}><span>Ok para pautar</span></label>${quemQuando(m, "revisado")}</td>
-      <td>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${svgi("drive")} ${c.drivePlan ? "Pasta 2027" : "Pasta do cliente"}</a>` : `<span class="muted" style="font-size:12px">Sem pasta</span>`}</td></tr>`; }).join("");
+      <td>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${svgi("drive")} ${c.drivePlan ? "Pasta 2027" : "Pasta do cliente"}</a>` : `<span class="muted" style="font-size:12px">Sem pasta</span>`}</td>
+      <td><button type="button" class="btn sm" data-act="planCom" data-cid="${esc(c.id)}" aria-expanded="${aberto ? "true" : "false"}">${svgi("comment")} ${nc ? nc : "Comentar"}</button></td></tr>${aberto ? `<tr class="plrow"><td colspan="5">${planComHTML(c, mes)}</td></tr>` : ""}`; }).join("");
   return head + `<div class="kpis"><div class="kpi"><b>${feitas.length}/${cls.length}</b><span>planilhas feitas</span></div><div class="kpi ${aguard.length ? "hot" : ""}"><b>${aguard.length}</b><span>aguardando revisão da Mari</span></div><div class="kpi"><b>${rev.length}/${cls.length}</b><span>ok para pautar</span></div></div>
-    <section class="card"><div class="tbw"><table class="tb"><thead><tr><th>Cliente</th><th>Planilha feita · João</th><th>Revisada · Mari</th><th>Planilha</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
+    <section class="card"><div class="tbw"><table class="tb"><thead><tr><th>Cliente</th><th>Planilha feita · João</th><th>Revisada · Mari</th><th>Planilha</th><th>Comentários</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }
 document.addEventListener("change", ev => {
   const t = ev.target; if (!t.dataset || t.dataset.plan === undefined) return;
@@ -4691,6 +4703,9 @@ document.addEventListener("click", async ev => {
     case "newPeca": ui.tmp = {cid:d.cid}; ui.modal = "newPeca"; fillOverlay(); break;
     case "ppReload": ppLoad(true); ui.ppc = {}; break;
     case "escMes": ui.escMes = +d.d; render(); break;
+    case "planCom": { ui.planCom = ui.planCom || {}; ui.planCom[d.cid] = !ui.planCom[d.cid]; render(); setTimeout(() => { const ta = document.getElementById("plc-" + d.cid); if (ta && ui.planCom[d.cid]) ta.focus(); }, 0); break; }
+    case "planComSend": { if (!podeComentarPlan()) break; const c = S.clientes.find(x => x.id === d.cid), ta = document.getElementById("plc-" + d.cid), txt = ta ? ta.value.trim().slice(0, 2000) : ""; if (!c || !txt) break; const P = c.planilhas = c.planilhas || {}, m = P[d.pm] = P[d.pm] || {}; (m.comentarios = m.comentarios || []).push({id: uid(), por: ui.me, em: nowIso(), texto: txt}); ta.value = ""; save(); render(); break; }
+    case "planComDel": { const c = S.clientes.find(x => x.id === d.cid), m = c && ((c.planilhas || {})[d.pm]); if (!m || !m.comentarios) break; const x = m.comentarios.find(y => y.id === d.i); if (!x || x.por !== ui.me) break; m.comentarios = m.comentarios.filter(y => y.id !== d.i); save(); render(); break; }
     case "planMes": { const n = +d.d; ui.planMes = n ? ym(addMonths(new Date(planMes() + "-01T12:00:00"), n)) : null; render(); break; }
     case "genOpen": ui.tmp = {cid:d.cid, m:d.m}; ui.modal = "gen"; fillOverlay(); break;
     case "newClient": openClientForm(); break;
