@@ -855,6 +855,10 @@ textarea:disabled,.inp:disabled{background:var(--surface);opacity:1;border-color
 .sem-arq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;width:100%;height:100%;aspect-ratio:4/5;max-height:100%;background:var(--bg2,#f4f1f3);border:1px dashed var(--line,#ddd);border-radius:8px;color:var(--muted,#777);text-align:center;padding:6px;font-size:12px;line-height:1.25}
 .sem-arq small{font-size:10.5px;opacity:.85}
 
+.lg-mark{display:none}.shell.min .lg-full{display:none}.shell.min .lg-mark{display:block}
+.lgout{align-self:stretch;color:var(--muted);text-align:left;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;padding:2px 0}
+.lgout .nl{display:flex;flex-direction:column;min-width:0;line-height:1.3}.lgout .nl b{color:var(--fg);font-size:12.5px}.lgout .nl small{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.lgout .lgx{display:none;font-size:11.5px;font-weight:700;color:var(--muted)}.shell.min .lgout{justify-content:center}.shell.min .lgout .lgx{display:inline}
 /* ===== Visual 15/12/2026 ===== */
 .kic{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--tsoft);color:var(--tink)}
 .kic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
@@ -2616,13 +2620,13 @@ function render(){
   const sc = window.scrollY, keep = [...app.querySelectorAll(".board, .ap-scroll, .tbw, .epw")].map(el => [el.scrollLeft, el.scrollTop]);
   const sig = ui.view + "|" + (ui.openId || "") + "|" + (ui.modal || "") + "|" + (ui.hubId || ""); if (sig !== render.sig) { render.sig = sig; setTimeout(() => resync(), 0); }
   app.innerHTML = `<div class="shell${ui.navMin ? " min" : ""}"><aside class="side">
-    <div class="brandrow"><div class="brand"><div style="min-width:0"><div style="display:flex;align-items:center">${LOGO_FULL(26)}${halloweenOn() ? `<span class="hw-pk" aria-hidden="true">🎃</span>` : ""}</div><span style="margin-top:4px">${esc(isDir() && ui.unidade === "todas" && S.unidades.length > 1 ? "Todas as unidades" : unidade(isDir() && ui.unidade !== "todas" ? ui.unidade : m.unidade).nome)}</span></div></div>
+    <div class="brandrow"><div class="brand"><div style="min-width:0"><div style="display:flex;align-items:center"><div class="lg-full">${LOGO_FULL(26)}</div><div class="lg-mark">${LOGO_MARK(28)}</div>${halloweenOn() ? `<span class="hw-pk" aria-hidden="true">🎃</span>` : ""}</div><span style="margin-top:4px">${esc(isDir() && ui.unidade === "todas" && S.unidades.length > 1 ? "Todas as unidades" : unidade(isDir() && ui.unidade !== "todas" ? ui.unidade : m.unidade).nome)}</span></div></div>
       <button type="button" class="bell" data-act="notifs" aria-label="Notificações${unread ? ", " + unread + " não lidas" : ""}">${svgi("bell")}${unread ? `<i>${unread > 99 ? "99+" : unread}</i>` : ""}</button></div>
     ${!((isDir() || ui.verTime) && isDirAuth()) && visaoUnica() && S.unidades.length > 1 ? `<select class="unit" id="unitSel" aria-label="Unidade"><option value="todas" ${(ui.unidade || "todas") === "todas" ? "selected" : ""}>Todas as unidades</option>${S.unidades.map(u => `<option value="${u.id}" ${ui.unidade === u.id ? "selected" : ""}>${esc(u.nome)}</option>`).join("")}</select>` : ""}
     ${(isDir() || ui.verTime) && isDirAuth() ? `<select class="unit" id="unitSel" aria-label="Unidade ou visão de teste">${S.unidades.length > 1 ? `<option value="todas" ${!ui.verTime && ui.unidade === "todas" ? "selected" : ""}>Todas as unidades</option>${S.unidades.map(u => `<option value="${u.id}" ${!ui.verTime && ui.unidade === u.id ? "selected" : ""}>${esc(u.nome)}</option>`).join("")}` : `<option value="${esc(ui.unidade || "todas")}" ${ui.verTime ? "" : "selected"}>Visão da Diretoria</option>`}<option value="__timeC" ${ui.verTime ? "selected" : ""}>Time C · visão de teste</option></select>` : ""}
     <nav class="navl" aria-label="Módulos"><span class="navsec">Trabalho</span>${nav.map(([k,l]) => (k === "clientes" ? `<span class="navsec">Gestão</span>` : "") + `<button type="button" data-view="${k}" title="${esc(l)}" ${ui.view === k || (k === "clientes" && ui.view === "hub") ? 'aria-current="page"' : ""}>${ico(k)}<span class="nl">${l}</span>${k === "dashboards" && unreadRel ? `<span class="ncnt">${unreadRel}</span>` : ""}</button>`).join("")}</nav>
     <div class="mebox"><button type="button" class="navtog" data-act="navMin" aria-label="${ui.navMin ? "Expandir menu" : "Recolher menu"}" title="${ui.navMin ? "Expandir menu" : "Recolher menu"}"><b aria-hidden="true">${ui.navMin ? "»" : "«"}</b><span class="nl">Recolher menu</span></button><button type="button" class="mebtn" data-act="profile" title="Meu perfil">${av(m.id, 32)}<span style="min-width:0" class="nl"><b>${esc(m.nome)}</b><span>${esc(TIMES[timeOf(m)])}</span></span></button>
-      <button type="button" class="linkbtn" style="align-self:flex-start;color:var(--muted)" data-act="logout"><span class="nl">Sair (${esc(authUser ? authUser.email : "")})</span></button></div>
+      <button type="button" class="linkbtn lgout" data-act="logout" title="Sair (${esc(authUser ? authUser.email : "")})"><span class="nl"><b>Sair</b><small>${esc(authUser ? authUser.email : "")}</small></span><span class="lgx" aria-hidden="true">Sair</span></button></div>
   </aside><main class="main">${verTimeBar()}${mode === "demo" ? demoBar() : ""}${ui.view === "inicio" ? hwBanner() : ""}${(V[ui.view] || inicioHTML)()}</main></div>${hwDeco()}`;
   window.scrollTo(0, sc);
   [...app.querySelectorAll(".board, .ap-scroll, .tbw, .epw")].forEach((el, i) => { if (keep[i]) { el.scrollLeft = keep[i][0]; el.scrollTop = keep[i][1]; } });
@@ -3980,11 +3984,11 @@ function dashHTML(c){
 function hubHTML(){
   const c = S.clientes.find(x => x.id === ui.hubId);
   if (!c) { ui.view = "clientes"; return clientesHTML(); }
-  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["materiais","Materiais"],["pecas","Pautas"],["captacoes","Captações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : []),["feedbacks","Feedbacks"]];
+  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["captacoes","Captações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : []),["feedbacks","Feedbacks"]];
   if (!tabs.some(t => t[0] === ui.hubTab)) ui.hubTab = "geral";
   const edit = canEditClient(c);
   let body = "";
-  if (ui.hubTab === "geral") body = visaoGeralCards(c) + dashHTML(c);
+  if (ui.hubTab === "geral") body = visaoGeralCards(c); // 15/12/2026: sem o bloco de pautas (as pautas ficam no Pode Postar)
   else if (ui.hubTab === "podepostar") body = ppClienteHTML(c);
   else if (ui.hubTab === "materiais") body = materiaisHTML(c, canEditInfo(c));
   else if (ui.hubTab === "info") body = infoHTML(c, canEditInfo(c));

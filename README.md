@@ -29,7 +29,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 
 **Dashboards** (Diretoria e Head): *Dashboard de conteúdo* e *Status dos conteúdos* do Pode Postar abertos por inteiro, *Desempenho individual* pelas tarefas do Pode Postar (por pessoa e por mês: abertas, atrasadas, vencem em 7 dias, concluídas no mês, % no prazo e tarefas de ajuste, com a lista das atrasadas) e *Relatórios* (os antigos e os backups). O Pode Postar não informa a data de conclusão da tarefa; o sistema anota quando vê cada tarefa concluída pela primeira vez (`docs` col `pp`, id `conclusoes`), então o "no prazo" vale a partir de 15/12/2026.
 
-**Clientes → ficha → aba Pode Postar:** situação dos conteúdos, próximos posts, pedidos de ajuste com o comentário do cliente e métricas dos últimos 90 dias.
+**Clientes → ficha:** abas Visão geral, Pode Postar, Informações do cliente, Orientações, Captações, Alinhamentos, Acessos e Feedbacks (Materiais e Pautas saíram em 15/12/2026). **Aba Pode Postar:** situação dos conteúdos, próximos posts, pedidos de ajuste com o comentário do cliente e métricas dos últimos 90 dias.
 
 **Fora do menu (código e dados guardados):** Pauta da equipe, Kanban, Calendário, Aprovações e Publicações. Para voltar a mostrar uma seção, tire o nome dela de `OCULTAS` no `index.html`.
 
@@ -86,7 +86,8 @@ O sistema não guarda mais imagens: o conteúdo e as mídias ficam no Pode Posta
 
 - [ ] Deixar este repositório privado no GitHub (hoje está público; não há senhas nele, mas o código fica visível).
 - [ ] Ligar a leitura das planilhas no Drive (`GOOGLE_SERVICE_ACCOUNT`), se for usar.
-- [ ] Revisar as recomendações de segurança do Supabase (*Advisors*).
+- [x] Revisão de segurança do Supabase (15/12/2026, `supabase/seguranca-20261215.sql`): funções internas fora do alcance da API; checagens de acesso só para quem está logado.
+- [ ] Ligar a proteção contra senhas vazadas: Supabase → *Authentication → Providers → Email → Prevent use of leaked passwords* (pode exigir plano pago).
 
 ## Histórico
 
