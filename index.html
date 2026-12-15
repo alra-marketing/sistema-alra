@@ -1807,6 +1807,7 @@ function houveMov(un, desde){
   return (S.captacoes || []).some(c => cli(c.clienteId).unidade === un && (rec(c.criadoEm) || rec(c.atualizadoEm)));
 }
 function autoReports(){
+  return; // 15/12/2026: Resumo do dia e Briefing da semana automáticos desligados (e as notificações deles). Os relatórios já criados continuam em Dashboards.
   if (!S.cfg.setupDone || !S.pessoas.length || mode === "loading") return;
   const d = ymd(TODAY); if (autoDone === d) return; autoDone = d;
   S.relatorios = S.relatorios || [];
@@ -2174,7 +2175,10 @@ function docCard(p){
 }
 const stbIn = p => `<span class="pill ${p.status === "cliente" ? "t-accent" : p.status === "ajuste" ? "t-warn" : p.status === "aprovado" ? "t-apv" : "t-ok"}">${{cliente:"Aguardando você", ajuste:"Em ajuste", aprovado:"Aprovado", publicado:"Publicado"}[p.status]}</span>`;
 /* ================= notificações ================= */
+/* 15/12/2026: o fluxo de pautas foi para o Pode Postar. Notificações sobre pautas não são mais criadas;
+   continuam as de captações, comentários de clientes e outras que não são de pauta. */
 function notify(ids, texto, p, cid){
+  if (p) return;
   const de = isClient() || ui.preview ? "cliente" : ui.me;
   [...new Set(ids)].filter(id => id && id !== ui.me && person(id)).forEach(para => S.notifs.push({id:uid(), para, de, texto, pecaId: p ? p.id : null, clienteId: p ? p.clienteId : (cid || null), em:nowIso(), lida:false}));
   if (S.notifs.length > 600) { S.notifs.sort((a,b) => (a.em||"").localeCompare(b.em||"")); S.notifs = S.notifs.slice(-500); }
@@ -3406,7 +3410,6 @@ function capGerar(cap){
   }
   cap.geradoEm = nowIso(); cap.geradas = ids; cap.prazoEdicao = prazo;
   if (ed) notify([ed], `Captação ${c.nome} realizada: ${novos ? `${novos} ${novos === 1 ? "vídeo" : "vídeos"}` : ""}${novos && cap.fotos ? " e " : ""}${cap.fotos ? "fotos" : ""} para editar até ${fmtShort(prazo)}.`, null, c.id);
-  if (plan && plan !== ed) notify([plan], `Captação ${c.nome} realizada: as pautas de edição estão no Kanban. Defina as datas de postagem.`, null, c.id);
   return ids.length;
 }
 function capProg(x){
