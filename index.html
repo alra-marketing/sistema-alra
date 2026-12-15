@@ -1367,7 +1367,10 @@ const has = r => { const m = ME(); return !!m && (m.papeis || []).includes(r); }
 const isDir = () => has("diretoria");
 const isHead = () => has("head") || isDir();
 function headOfUnit(u){ const m = ME(); return !!m && (isDir() || (has("head") && m.unidade === u)); }
-function unitScope(){ if (isDir()) return ui.unidade === "todas" ? S.unidades.map(u => u.id) : [ui.unidade]; const m = ME(); return m ? [m.unidade] : []; }
+/* 15/12/2026: visão única. Toda a equipe com acesso vê o mesmo que a Diretoria (menu, Início, clientes, unidades e dashboards).
+   Só muda o que se vê: quem pode editar, apagar, gerir usuários e fazer backup continua igual. Clientes (portal) não mudam. */
+const visaoUnica = () => !isClient() && !!ME() && !ui.verTime;
+function unitScope(){ if (isDir() || visaoUnica()) return (ui.unidade || "todas") === "todas" ? S.unidades.map(u => u.id) : [ui.unidade]; const m = ME(); return m ? [m.unidade] : []; }
 const inScope = c => unitScope().includes(c.unidade);
 /* Todo o time interno vê todos os clientes cadastrados e as pautas deles dentro da aba Clientes.
    Kanban, calendário e demais visões seguem só com as pautas dos clientes da pessoa (canSee). */
@@ -1409,6 +1412,7 @@ function canSee(p){
   const u = unitOf(p);
   if (!unitScope().includes(u)) return false;
   if (!privOk(p)) return false;
+  if (visaoUnica()) return true;
   if (headOfUnit(u)) return true;
   const r = p.resp || {};
   if (r.plan === ui.me || r.prod === ui.me || r.traf === ui.me || p.criadoPor === ui.me) return true;
@@ -1419,7 +1423,7 @@ const myTurn = p => owner(p) === ui.me && (p.status !== "aprovado" || diffDays(p
 const canPlan = p => privOk(p) && (headOfUnit(unitOf(p)) || (p.resp || {}).plan === ui.me);
 const canProduce = p => privOk(p) && (headOfUnit(unitOf(p)) || (p.resp || {}).prod === ui.me);
 const canPublish = p => { const f = fluxoOf(p); if (headOfUnit(unitOf(p))) return true; if (f === "trafego") return trafOf(p) === ui.me || has("trafego"); if (f === "pontual") return atendimentoDe(cli(p.clienteId)).includes(ui.me) || (p.resp || {}).plan === ui.me; if (f === "relatorio") return atendimentoDe(cli(p.clienteId)).includes(ui.me); return semCli(p) ? [(p.resp || {}).plan, (p.resp || {}).prod].includes(ui.me) : ((cli(p.clienteId).squad || {}).social || []).includes(ui.me); };
-function visibleClients(){ return S.clientes.filter(c => inScope(c) && (headOfUnit(c.unidade) || Object.values(c.squad || {}).flat().includes(ui.me) || S.pecas.some(p => p.clienteId === c.id && canSee(p)))); }
+function visibleClients(){ if (visaoUnica()) return S.clientes.filter(inScope); return S.clientes.filter(c => inScope(c) && (headOfUnit(c.unidade) || Object.values(c.squad || {}).flat().includes(ui.me) || S.pecas.some(p => p.clienteId === c.id && canSee(p)))); }
 const canEditClient = c => !!c && (headOfUnit(c.unidade) || ((c.squad || {}).planejamento || []).includes(ui.me));
 const canPlanAny = () => isHead() || has("planejamento");
 const canEditInfo = c => !!c && !!ME() && inScope(c);
@@ -2504,12 +2508,13 @@ window.addEventListener("beforeunload", ev => { if (ui.mp && ui.mp.dirty && ui.v
 const OCULTAS = ["equipePauta","calendario","aprovacoes","publicacao","pecas"]; // 14/12/2026: Kanban também saiu do menu
 function navItems(){
   const it = [["inicio","Início"],["equipePauta","Pauta da equipe"],["pecas","Kanban"],["planilhas","Revisão de planilhas"],["calendario","Calendário"],["aprovacoes","Aprovações"]];
-  if (timeAtLeast("B")) it.push(["publicacao","Publicações"]);
+  const todos = visaoUnica();
+  if (todos || timeAtLeast("B")) it.push(["publicacao","Publicações"]);
   it.push(["captacoes","Captações"],["clientes","Clientes"],["processos","Mapa de processos"]);
-  if (timeAtLeast("A")) it.push(["comercial","Comercial"]);
+  if (todos || timeAtLeast("A")) it.push(["comercial","Comercial"]);
   if (midiaOk()) it.push(["midia","Financeiro de mídia"]);
-  if (timeAtLeast("B")) it.push(["dashboards","Dashboards"]);
-  if (timeAtLeast("A")) it.push(["config","Configurações"]);
+  if (todos || timeAtLeast("B")) it.push(["dashboards","Dashboards"]);
+  if (todos || timeAtLeast("A")) it.push(["config","Configurações"]);
   return it.filter(([k]) => !OCULTAS.includes(k));
 }
 const OLDVIEW = {relatorios:["dashboards","dbTab","relatorios"], equipe:["config","cfgTab","usuarios"], rede:["config","cfgTab","unidades"]};
@@ -2540,6 +2545,7 @@ function render(){
   app.innerHTML = `<div class="shell${ui.navMin ? " min" : ""}"><aside class="side">
     <div class="brandrow"><div class="brand"><div style="min-width:0"><div style="display:flex;align-items:center">${LOGO_FULL(26)}${halloweenOn() ? `<span class="hw-pk" aria-hidden="true">🎃</span>` : ""}</div><span style="margin-top:4px">${esc(isDir() && ui.unidade === "todas" && S.unidades.length > 1 ? "Todas as unidades" : unidade(isDir() && ui.unidade !== "todas" ? ui.unidade : m.unidade).nome)}</span></div></div>
       <button type="button" class="bell" data-act="notifs" aria-label="Notificações${unread ? ", " + unread + " não lidas" : ""}">${svgi("bell")}${unread ? `<i>${unread > 99 ? "99+" : unread}</i>` : ""}</button></div>
+    ${!((isDir() || ui.verTime) && isDirAuth()) && visaoUnica() && S.unidades.length > 1 ? `<select class="unit" id="unitSel" aria-label="Unidade"><option value="todas" ${(ui.unidade || "todas") === "todas" ? "selected" : ""}>Todas as unidades</option>${S.unidades.map(u => `<option value="${u.id}" ${ui.unidade === u.id ? "selected" : ""}>${esc(u.nome)}</option>`).join("")}</select>` : ""}
     ${(isDir() || ui.verTime) && isDirAuth() ? `<select class="unit" id="unitSel" aria-label="Unidade ou visão de teste">${S.unidades.length > 1 ? `<option value="todas" ${!ui.verTime && ui.unidade === "todas" ? "selected" : ""}>Todas as unidades</option>${S.unidades.map(u => `<option value="${u.id}" ${!ui.verTime && ui.unidade === u.id ? "selected" : ""}>${esc(u.nome)}</option>`).join("")}` : `<option value="${esc(ui.unidade || "todas")}" ${ui.verTime ? "" : "selected"}>Visão da Diretoria</option>`}<option value="__timeC" ${ui.verTime ? "selected" : ""}>Time C · visão de teste</option></select>` : ""}
     <nav class="navl" aria-label="Módulos"><span class="navsec">Trabalho</span>${nav.map(([k,l]) => (k === "clientes" ? `<span class="navsec">Gestão</span>` : "") + `<button type="button" data-view="${k}" title="${esc(l)}" ${ui.view === k || (k === "clientes" && ui.view === "hub") ? 'aria-current="page"' : ""}>${ico(k)}<span class="nl">${l}</span>${k === "dashboards" && unreadRel ? `<span class="ncnt">${unreadRel}</span>` : ""}</button>`).join("")}</nav>
     <div class="mebox"><button type="button" class="navtog" data-act="navMin" aria-label="${ui.navMin ? "Expandir menu" : "Recolher menu"}" title="${ui.navMin ? "Expandir menu" : "Recolher menu"}"><b aria-hidden="true">${ui.navMin ? "»" : "«"}</b><span class="nl">Recolher menu</span></button><button type="button" class="themetog" data-act="tema" title="${temaGet() === "dark" ? "Voltar para o modo claro" : "Usar o modo escuro"}"><span class="ti" aria-hidden="true">${temaGet() === "dark" ? "☀️" : "🌙"}</span><span class="nl">${temaGet() === "dark" ? "Modo claro" : "Modo escuro"}</span></button><button type="button" class="mebtn" data-act="profile" title="Meu perfil">${av(m.id, 32)}<span style="min-width:0" class="nl"><b>${esc(m.nome)}</b><span>${esc(TIMES[timeOf(m)])}</span></span></button>
@@ -2945,13 +2951,13 @@ function resumoDiaHTML(){
     <div class="grid2">${(r.secoes || []).slice(0, 2).map(s => `<div class="rsec"><h3>${esc(s.titulo)}</h3><ul>${(s.itens || []).map(i => `<li class="${i.alerta ? "al" : i.bom ? "ok" : ""}">${i.pecaId ? `<button type="button" class="linkbtn" style="padding:0;text-align:left;color:var(--fg)" data-open="${esc(i.pecaId)}">${esc(i.t)}</button>` : `<span>${esc(i.t)}</span>`}${i.sub ? `<small>${esc(i.sub)}</small>` : ""}</li>`).join("")}</ul></div>`).join("")}</div></section>`; }).join("");
 }
 function inicioHTML(){
-  const m = ME(), T = myTime(), all = S.pecas.filter(canSee), base = T === "C" ? all.filter(involved) : all;
+  const m = ME(), TR = myTime(), T = visaoUnica() ? "A" : TR, all = S.pecas.filter(canSee), base = T === "C" ? all.filter(involved) : all;
   const queue = sortP(all.filter(myTurn)), first = m.nome.split(" ")[0], vc = visibleClients(), tk = ymd(TODAY);
   const andamento = base.filter(p => !["pauta","planejamento","revplan","pautado","publicado"].includes(p.status)), late = base.filter(isLate), comCli = base.filter(p => p.status === "cliente"), ajuste = base.filter(p => p.status === "ajuste"), hoje = base.filter(p => p.data === tk && p.status !== "publicado" && !isTask(p));
   const k = (n, l, cls, a) => `<button type="button" class="kpi ${cls}" ${a}><b>${n}</b><span>${l}</span></button>`;
   const caps = S.captacoes.filter(x => (x.resp === ui.me || (T !== "C" && headOfUnit(cli(x.clienteId).unidade))) && !["Realizada","Cancelada"].includes(x.status) && diffDays(pd(x.data), TODAY) >= 0 && diffDays(pd(x.data), TODAY) <= 7).sort((a, b) => (a.data + a.inicio).localeCompare(b.data + b.inicio));
-  const un = isDir() && ui.unidade === "todas" && S.unidades.length > 1 ? "todas as unidades" : S.unidades.length === 1 ? S.unidades[0].nome : unidade(isDir() && ui.unidade !== "todas" ? ui.unidade : m.unidade).nome;
-  return midAlertaHTML() + `<div><div class="eyebrow">${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))} · ${esc(TIMES[T])}</div><h1>${T === "C" ? (queue.length ? `${esc(first)}, <em>${queue.length}</em> ${queue.length === 1 ? "peça está" : "peças estão"} com você` : `Olá, ${esc(first)}`) : `Visão geral · ${esc(un)}`}</h1>${T === "C" ? `<p class="muted" style="font-size:12.5px;margin-top:4px">Os números abaixo contam só as pautas em que você atua.</p>` : ""}</div>
+  const geral = isDir() || visaoUnica(), un = geral && (ui.unidade || "todas") === "todas" && S.unidades.length > 1 ? "todas as unidades" : S.unidades.length === 1 ? S.unidades[0].nome : unidade(geral && (ui.unidade || "todas") !== "todas" ? ui.unidade : m.unidade).nome;
+  return midAlertaHTML() + `<div><div class="eyebrow">${esc(fmtD(TODAY,{weekday:"long", day:"2-digit", month:"long"}))} · ${esc(TIMES[TR])}</div><h1>${T === "C" ? (queue.length ? `${esc(first)}, <em>${queue.length}</em> ${queue.length === 1 ? "peça está" : "peças estão"} com você` : `Olá, ${esc(first)}`) : `Visão geral · ${esc(un)}`}</h1>${T === "C" ? `<p class="muted" style="font-size:12.5px;margin-top:4px">Os números abaixo contam só as pautas em que você atua.</p>` : ""}</div>
     ${ppDashHTML()}
     ${suaFilaHTML()}
     ${(T !== "C" || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : ""}
@@ -3114,7 +3120,7 @@ const planMes = () => { if (!ui.planMes) ui.planMes = ym(addMonths(firstOfMonth(
 const planOf = (c, mes) => ((c.planilhas || {})[mes]) || {};
 const quemQuando = (m, f) => m[f + "Por"] ? `<small class="muted" style="display:block;font-size:11px;margin:2px 0 0 26px">${esc(person(m[f + "Por"]) ? person(m[f + "Por"]).nome.split(" ")[0] : "")}${m[f + "Em"] ? " · " + esc(new Date(m[f + "Em"]).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})) : ""}</small>` : "";
 function planilhasHTML(){
-  const T = myTime(), cls = (T !== "C" || has("planejamento")) ? envioCls(visibleClients()).filter(temFeed) : [];
+  const T = myTime(), cls = (visaoUnica() || T !== "C" || has("planejamento")) ? envioCls(visibleClients()).filter(temFeed) : [];
   const mes = planMes(), mD = new Date(mes + "-01T12:00:00"), atual = ym(addMonths(firstOfMonth(TODAY), 1));
   const ctl = `<div class="row"><button type="button" class="btn sm" data-act="planMes" data-d="-1" aria-label="Mês anterior">‹</button><b style="min-width:9em;text-align:center">${esc(monthLabel(mD))}</b><button type="button" class="btn sm primary" data-act="planMes" data-d="1">Trocar de mês ›</button>${mes !== atual ? `<button type="button" class="linkbtn" data-act="planMes" data-d="0">Voltar para ${esc(monthLabel(new Date(atual + "-01T12:00:00")))}</button>` : ""}</div>`;
   const head = `<div class="spread"><div><div class="eyebrow">Planilhas no Drive</div><h1>Revisão de planilhas</h1></div>${ctl}</div><p class="muted" style="font-size:12.5px;margin-top:-6px">1. O João faz a planilha de ${esc(monthLabel(mD).toLowerCase())} na pasta 2027 do cliente e marca <b>Planilha feita</b>. 2. A Mari revisa e marca <b>Revisada · ok para pautar</b>. Terminou o mês? Clique em <b>Trocar de mês</b>.</p>`;
@@ -3408,7 +3414,7 @@ const MID_FREQ = [["semanal","Toda semana"],["quinzenal","A cada 15 dias"],["men
 const midRecMes = x => ((x.dias || []).length || 1) * (x.freq === "mensal" ? 1 / ((x.dias || []).length || 1) : x.freq === "quinzenal" ? 2 : 4.33);
 const MID_FORMAS = ["Pix","Boleto","Cartão de crédito","Outro"];
 const DSEM = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
-const midiaOk = () => !isClient() && !!ME() && (isDir() || isDirReal() || has("trafego"));
+const midiaOk = () => !isClient() && !!ME() && (visaoUnica() || isDir() || isDirReal() || has("trafego"));
 const brl = v => "R$ " + (Number(v) || 0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
 const midCanal = k => (MID_CANAIS.find(x => x[0] === k) || [k, k])[1];
 const midConta = id => (S.midiaContas || []).find(x => x.id === id);
