@@ -9,7 +9,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 
 ## O que o sistema mostra
 
-**Menu:** Início, Revisão de planilhas, Captações, Clientes, Cliente novo, Mapa de processos, Tráfego e Configurações. Comercial (Diretoria), a aba Financeiro de mídia dentro de Tráfego (Diretoria e tráfego) e Dashboards (Diretoria e Head) seguem a regra por time.
+**Menu:** Início, Revisão de planilhas, Captações, Clientes, Cliente novo, Mapa de processos, Tráfego e Configurações. A aba Financeiro de mídia dentro de Tráfego (Diretoria e tráfego) e Dashboards (Diretoria e Head) seguem a regra por time.
 
 **Visão única:** toda a equipe com acesso vê o mesmo menu, o mesmo Início, todos os clientes e pode escolher a unidade (Matriz ou Wellness). Só muda o que se vê: editar cadastros, gerir usuários, backup e o cofre de Acessos dos clientes continuam restritos como antes.
 
@@ -39,7 +39,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 - *Campanhas* (recria a planilha "Check List | Campanhas" do Kevin): por mês (‹ mês ›), um bloco por cliente com a landing page (Tem LP? Sim / Não / Atualizar e o link) e as campanhas, cada uma com período (de–até), botão *No ar* (● Rodando / Parada, com aviso quando a data final passou e ela segue rodando, ou quando já começou e está parada), status dos vídeos (Não temos, Roteiro, Gravados, Editados, Publicados), links das pastas, nos estáticos, link do documento Word com os criativos (*Criativos (Word)*, com botão "Abrir documento") e observação. O topo mostra quantas campanhas estão rodando. "Copiar de <mês anterior>" traz os clientes e campanhas do mês anterior; "+ Adicionar cliente" coloca um cliente no mês (os com tráfego no escopo aparecem primeiro). Filtro geral no topo: *Vídeos* ou *Estáticos* (o selecionado fica rosa e a página mostra só aquele tipo, com os números do tipo). O cliente entra no tipo que estiver selecionado ao clicar em "+ Adicionar cliente" (o mesmo cliente pode ter campanhas nos dois). Estáticos têm status próprio (Não temos, Briefing, Em criação, Prontos, Publicados). Linhas com rolagem lateral em telas menores. Toda a equipe edita status e links; adicionar/tirar clientes e apagar campanhas é do tráfego e da gestão. Dados na coleção `campanhas` (um documento por cliente e mês). Dezembro/2026 foi importado da planilha (Canoas e Parobé ficaram "sem cadastro", pelo nome).
 - *Financeiro de mídia*: o mesmo de antes (Diretoria e tráfego).
 
-**Fora do menu (código e dados guardados):** Pauta da equipe, Kanban, Calendário, Aprovações e Publicações. Para voltar a mostrar uma seção, tire o nome dela de `OCULTAS` no `index.html`.
+**Fora do menu (código e dados guardados):** Pauta da equipe, Kanban, Calendário, Aprovações, Publicações e Comercial. Para voltar a mostrar uma seção, tire o nome dela de `OCULTAS` no `index.html`.
 
 **Visual:** um tema só para todos (equipe e portal do cliente): barra lateral escura, fundo cinza claro, cards off-white, rosa Alra nas seleções, fonte Montserrat. Não há mais modo escuro nem tema de Halloween.
 
