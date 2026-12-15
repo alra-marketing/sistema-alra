@@ -3983,7 +3983,7 @@ function dashHTML(c){
 function hubHTML(){
   const c = S.clientes.find(x => x.id === ui.hubId);
   if (!c) { ui.view = "clientes"; return clientesHTML(); }
-  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : []),["feedbacks","Feedbacks"]];
+  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : [])];
   if (!tabs.some(t => t[0] === ui.hubTab)) ui.hubTab = "geral";
   const edit = canEditClient(c);
   let body = "";
