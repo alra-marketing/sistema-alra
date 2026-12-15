@@ -9,17 +9,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
-/* Layout: tema claro único (decisão de marca: clean, sem modo escuro); menu lateral branco + área off-white; magenta só em ação, seleção e alerta */
+/* Layout (15/12/2026): visual único para todos. Barra lateral quase preta e flutuante, fundo cinza claro, cards off-white (sem branco puro),
+   itens em pequenos retângulos, rosa Alra nas seleções e ações. Sem modo escuro e sem tema de Halloween. */
 :root{
   color-scheme:light;
-  --bg:#FFFFFF; --canvas:#FBFAFC; --surface:#F5F3F6; --raised:#FFFFFF; --line:#EEEAF0; --line2:#E0DAE4;
-  --fg:#241C29; --muted:#726B78; --faint:#A29BA8;
+  --bg:#FAF9F7; --canvas:#ECEBEE; --surface:#F2F0F3; --raised:#FAF9F7; --line:#E5E2E7; --line2:#D8D3DC;
+  --fg:#2A2530; --muted:#726B78; --faint:#A29BA8;
   --accent:#FF0092; --accent-ink:#FFFFFF; --accent-soft:#FFF0F8; --accent-fg:#C80077;
   --ok:#0F7A55; --ok-soft:#DDF3E7; --apv:#0E6E78; --apv-soft:#E2F3F5; --warn:#9A5300; --warn-soft:#FFF2E0;
   --info:#3150B8; --info-soft:#EDF1FD; --plan:#6747B5; --plan-soft:#F1EDFB; --done:#5E5764; --done-soft:#F0EDF1;
   --danger:#C2283A; --danger-soft:#FDEBED;
   --s-pauta:#7E62C9; --s-planejamento:#9A6BE0; --s-revplan:#6E4FD8; --s-pautado:#B05FD6; --s-producao:#A39BA9; --s-revisao:#4A68CF; --s-cliente:#FF0092; --s-ajuste:#D98200; --s-pausado:#8C8296; --s-aprovado:#1A93A0; --s-publicado:#13996A;
-  --shadow:0 1px 2px rgba(36,28,41,.04),0 6px 20px rgba(36,28,41,.05); --shadow-lg:0 24px 60px rgba(36,28,41,.16); --scrim:rgba(36,28,41,.32);
+  --shadow:0 1px 2px rgba(36,28,41,.03),0 4px 14px rgba(36,28,41,.04); --shadow-lg:0 24px 60px rgba(36,28,41,.16); --scrim:rgba(36,28,41,.32);
   --f:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box}
@@ -853,6 +854,47 @@ textarea:disabled,.inp:disabled{background:var(--surface);opacity:1;border-color
 .mp-brand span{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:600;border-left:1px solid var(--line);padding-left:14px}
 .sem-arq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;width:100%;height:100%;aspect-ratio:4/5;max-height:100%;background:var(--bg2,#f4f1f3);border:1px dashed var(--line,#ddd);border-radius:8px;color:var(--muted,#777);text-align:center;padding:6px;font-size:12px;line-height:1.25}
 .sem-arq small{font-size:10.5px;opacity:.85}
+
+/* ===== Visual 15/12/2026 ===== */
+.shell{grid-template-columns:256px minmax(0,1fr)}
+.side{--fg:#F2EFF4;--muted:#A9A3AE;--faint:#7E7884;--surface:#2B2831;--line:#35313B;--line2:#47424E;--bg:#25222A;--canvas:#25222A;--raised:#25222A;
+  background:#1C1A20;color:var(--fg);border:0;margin:12px 0 12px 12px;border-radius:22px;height:calc(100vh - 24px);top:12px;padding:18px 12px}
+.side .brand span{color:var(--muted)}
+.navl{gap:3px}.navl button{color:var(--muted);padding:10px 12px;border-radius:12px}
+.navl button:hover{background:var(--surface);color:var(--fg)}
+.navl button[aria-current="page"]{background:var(--accent);color:#fff}
+.navl button[aria-current="page"] .ico{color:#fff}
+.navl .ncnt{background:#FFD6EC;color:#B3006A}
+.navl button[aria-current="page"] .ncnt{background:#fff;color:var(--accent)}
+.navsec{color:var(--faint)}
+.side .unit,.side select,.side .mebox select{background:var(--surface);color:var(--fg);border-color:var(--line)}
+.side .mebox{background:var(--bg);border-color:var(--line)}
+.side .bell{background:var(--surface);border-color:var(--line);color:var(--muted)}
+@media (max-width:880px){.shell{grid-template-columns:minmax(0,1fr)}.side{margin:10px;height:auto;border-radius:18px;position:static}}
+.main{padding:28px 24px 80px}
+.card{border:0;border-radius:20px;background:var(--raised);box-shadow:var(--shadow);padding:20px}
+.kpi{border:0;border-radius:16px;background:var(--raised);box-shadow:var(--shadow)}
+.card .kpi,.card .rsec,.card .li,.card .tbw,.card .empty,.card .rad,.card .hcard{background:var(--surface);box-shadow:none;border:0}
+.card .card{background:var(--surface);box-shadow:none}
+.tbw{border:0;border-radius:16px}
+.tb th{background:transparent}
+.rsec{border:0;border-radius:16px;background:var(--surface)}
+.rsec ul{gap:6px}
+.rsec li{background:var(--raised);border-radius:12px;padding:9px 12px 9px 26px}
+.rsec li::before{left:12px;top:15px;width:7px;height:7px}
+.card .rsec li{background:var(--raised)}
+.li{border:0;border-radius:14px;box-shadow:var(--shadow)}
+.hcard{border:0;border-radius:20px;background:var(--raised);box-shadow:var(--shadow)}
+.hcard:hover,.hcard:focus-visible{box-shadow:0 12px 32px rgba(36,28,41,.12);border:0;outline:2px solid var(--accent)}
+.btn{border-radius:12px}.btn.primary{border-radius:12px}
+.empty{border-radius:18px}
+.banner{border-radius:18px}
+.tabs{border-bottom:0;gap:6px;background:var(--surface);padding:4px;border-radius:12px;width:max-content;max-width:100%}
+.tabs button{border:0;border-radius:9px;margin:0;padding:7px 12px}
+.tabs button[aria-pressed="true"]{background:var(--raised);color:var(--fg);box-shadow:var(--shadow);border:0}
+.inp{border-radius:10px}
+.plcl li{background:var(--raised);border:0}
+.envtb td{border-right-color:var(--line)}
 </style>
 
 </head><body><div id="app"><div class="center"><div class="wiz"><div class="row"><b>Sistema Alra</b></div><p class="muted">Carregando…</p></div></div></div>
@@ -866,8 +908,8 @@ const LOGO_MARK_SRC = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEcAAABgCAY
 /* tema por pessoa (claro/escuro) e Halloween só em 30/10 (ou ?tema=halloween para pré-visualizar) */
 const temaGet = () => { try { return localStorage.getItem("alra-tema") === "dark" ? "dark" : "light"; } catch(e) { return "light"; } };
 const qsTema = new URLSearchParams(location.search).get("tema") || "";
-const halloweenOn = () => { if (qsTema === "halloween") return true; if (qsTema === "normal") return false; try { if (localStorage.getItem("alra-hw-off") === "2026") return false; } catch(e) {} const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 9 && (d.getDate() === 30 || d.getDate() === 31); };
-function aplicarTema(){ const r = document.documentElement; r.dataset.theme = qsTema === "dark" ? "dark" : temaGet(); if (halloweenOn()) r.dataset.fest = "halloween"; else delete r.dataset.fest; }
+const halloweenOn = () => false; const halloweenOnAntigo = () => { if (qsTema === "halloween") return true; if (qsTema === "normal") return false; try { if (localStorage.getItem("alra-hw-off") === "2026") return false; } catch(e) {} const d = new Date(); return d.getFullYear() === 2026 && d.getMonth() === 9 && (d.getDate() === 30 || d.getDate() === 31); };
+function aplicarTema(){ const r = document.documentElement; r.dataset.theme = "light"; delete r.dataset.fest; } // visual único: sem modo escuro e sem Halloween
 aplicarTema();
 const BAT = `<svg viewBox="0 0 64 30" aria-hidden="true"><path fill="currentColor" d="M32 9c-1.2-3.4-2.6-5-2.6-5s-.2 2.6-.9 4.2C24 3.4 14.6 1.8 2 6.6c6.4 1.4 9.8 5.4 9.6 10.6 3.6-3 9.2-3.2 11.8.8 1-3.4 4.4-5 6.4-4.6.8 2.6 1.4 4.6 2.2 6.6.8-2 1.4-4 2.2-6.6 2-.4 5.4 1.2 6.4 4.6 2.6-4 8.2-3.8 11.8-.8-.2-5.2 3.2-9.2 9.6-10.6C49.4 1.8 40 3.4 35.5 8.2c-.7-1.6-.9-4.2-.9-4.2S33.2 5.6 32 9z"/></svg>`;
 const WEB = `<svg class="hw-web" viewBox="0 0 150 150" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M150 0L40 150M150 0L0 100M150 0L80 150M150 0L0 40M150 0L120 150"/><path d="M150 30Q128 22 120 0M150 62Q110 48 96 0M150 98Q92 76 70 0M150 136Q74 104 44 0"/></svg>`;
@@ -2564,7 +2606,7 @@ function render(){
     ${!((isDir() || ui.verTime) && isDirAuth()) && visaoUnica() && S.unidades.length > 1 ? `<select class="unit" id="unitSel" aria-label="Unidade"><option value="todas" ${(ui.unidade || "todas") === "todas" ? "selected" : ""}>Todas as unidades</option>${S.unidades.map(u => `<option value="${u.id}" ${ui.unidade === u.id ? "selected" : ""}>${esc(u.nome)}</option>`).join("")}</select>` : ""}
     ${(isDir() || ui.verTime) && isDirAuth() ? `<select class="unit" id="unitSel" aria-label="Unidade ou visão de teste">${S.unidades.length > 1 ? `<option value="todas" ${!ui.verTime && ui.unidade === "todas" ? "selected" : ""}>Todas as unidades</option>${S.unidades.map(u => `<option value="${u.id}" ${!ui.verTime && ui.unidade === u.id ? "selected" : ""}>${esc(u.nome)}</option>`).join("")}` : `<option value="${esc(ui.unidade || "todas")}" ${ui.verTime ? "" : "selected"}>Visão da Diretoria</option>`}<option value="__timeC" ${ui.verTime ? "selected" : ""}>Time C · visão de teste</option></select>` : ""}
     <nav class="navl" aria-label="Módulos"><span class="navsec">Trabalho</span>${nav.map(([k,l]) => (k === "clientes" ? `<span class="navsec">Gestão</span>` : "") + `<button type="button" data-view="${k}" title="${esc(l)}" ${ui.view === k || (k === "clientes" && ui.view === "hub") ? 'aria-current="page"' : ""}>${ico(k)}<span class="nl">${l}</span>${k === "dashboards" && unreadRel ? `<span class="ncnt">${unreadRel}</span>` : ""}</button>`).join("")}</nav>
-    <div class="mebox"><button type="button" class="navtog" data-act="navMin" aria-label="${ui.navMin ? "Expandir menu" : "Recolher menu"}" title="${ui.navMin ? "Expandir menu" : "Recolher menu"}"><b aria-hidden="true">${ui.navMin ? "»" : "«"}</b><span class="nl">Recolher menu</span></button><button type="button" class="themetog" data-act="tema" title="${temaGet() === "dark" ? "Voltar para o modo claro" : "Usar o modo escuro"}"><span class="ti" aria-hidden="true">${temaGet() === "dark" ? "☀️" : "🌙"}</span><span class="nl">${temaGet() === "dark" ? "Modo claro" : "Modo escuro"}</span></button><button type="button" class="mebtn" data-act="profile" title="Meu perfil">${av(m.id, 32)}<span style="min-width:0" class="nl"><b>${esc(m.nome)}</b><span>${esc(TIMES[timeOf(m)])}</span></span></button>
+    <div class="mebox"><button type="button" class="navtog" data-act="navMin" aria-label="${ui.navMin ? "Expandir menu" : "Recolher menu"}" title="${ui.navMin ? "Expandir menu" : "Recolher menu"}"><b aria-hidden="true">${ui.navMin ? "»" : "«"}</b><span class="nl">Recolher menu</span></button><button type="button" class="mebtn" data-act="profile" title="Meu perfil">${av(m.id, 32)}<span style="min-width:0" class="nl"><b>${esc(m.nome)}</b><span>${esc(TIMES[timeOf(m)])}</span></span></button>
       <button type="button" class="linkbtn" style="align-self:flex-start;color:var(--muted)" data-act="logout"><span class="nl">Sair (${esc(authUser ? authUser.email : "")})</span></button></div>
   </aside><main class="main">${verTimeBar()}${mode === "demo" ? demoBar() : ""}${ui.view === "inicio" ? hwBanner() : ""}${(V[ui.view] || inicioHTML)()}</main></div>${hwDeco()}`;
   window.scrollTo(0, sc);
