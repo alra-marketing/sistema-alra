@@ -14,6 +14,7 @@ Sistema de conteúdo da Alra Marketing: calendário, pautas, aprovação do clie
 3. **Ligar o banco ao projeto:** em *Storage*, abra o banco `alra-marketing` e conecte ao projeto. As chaves `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` entram sozinhas. Faça um novo deploy.
 4. **Backup:** em *Settings → Environment Variables*, crie `CRON_SECRET` com uma senha longa qualquer.
    **Pode Postar:** na mesma tela, crie `PODEPOSTAR_TOKEN` com a chave da conta da Alra no Pode Postar. É ela que alimenta o dashboard do Início (`api/podepostar.js`). Depois de criar ou trocar a chave, faça um novo deploy.
+   **Planilhas no Drive:** crie `GOOGLE_SERVICE_ACCOUNT` com o JSON inteiro da chave de uma conta de serviço do Google (com a Google Drive API ativada) e compartilhe a pasta "CLIENTES ALRA ✨" com o e-mail dessa conta como Leitor. É ela que diz no Início se a planilha do mês está preenchida (`api/planilhas.js`).
 5. **Endereço do login:** no Supabase, *Authentication → URL Configuration*: em *Site URL* coloque o endereço do site na Vercel e adicione o mesmo em *Redirect URLs*.
 6. **Login com Google (opcional, recomendado):** *Authentication → Sign In / Providers → Google*, com o Client ID e o Secret criados no Google Cloud da Alra. Até isso ficar pronto, a equipe entra pelo link enviado por e-mail.
 

@@ -2963,7 +2963,7 @@ function inicioHTML(){
     ${suaFilaHTML()}
     ${(T !== "C" || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : ""}
     <section class="card"><div class="spread"><h2>Captações dos próximos 7 dias</h2><button type="button" class="linkbtn" data-view="captacoes">Abrir captações</button></div>${caps.length ? `<div class="list">${caps.map(capLi).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma captação agendada nos próximos 7 dias.</p>`}</section>
-    ${T !== "C" ? resumoDiaHTML() : ""}
+    ${T !== "C" ? planilhasDriveHTML(vc) : ""}
     ${T !== "C" ? stepsHTML() : ""}`;
 }
 
@@ -3120,17 +3120,54 @@ const temFeed = c => scopeItems(c).some(i => i.tipo === "feed");
 const planMes = () => { if (!ui.planMes) ui.planMes = ym(addMonths(firstOfMonth(TODAY), 1)); return ui.planMes; };
 const planOf = (c, mes) => ((c.planilhas || {})[mes]) || {};
 const quemQuando = (m, f) => m[f + "Por"] ? `<small class="muted" style="display:block;font-size:11px;margin:2px 0 0 26px">${esc(person(m[f + "Por"]) ? person(m[f + "Por"]).nome.split(" ")[0] : "")}${m[f + "Em"] ? " · " + esc(new Date(m[f + "Em"]).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"})) : ""}</small>` : "";
+/* Planilhas no Drive (lidas por /api/planilhas): status por cliente no mês — preenchida, parcial, vazia ou sem planilha. */
+function drvGet(mes){
+  const C = ui.drv = ui.drv || {}, st = C[mes] = C[mes] || {};
+  if (!st.busy && (!st.at || Date.now() - st.at > 5 * 60000)) {
+    st.busy = true;
+    (async () => {
+      try {
+        if (mode === "demo") st.data = {mes, geradoEm: new Date().toISOString(), clientes: Object.fromEntries(S.clientes.map((c, i) => [c.id, [{status:"preenchida", total:13, preenchidas:13}, {status:"parcial", total:13, preenchidas:5}, {status:"sem_planilha", total:0, preenchidas:0}][i % 3]]))};
+        else if (mode !== "db" || !sb) throw new Error("A leitura das planilhas aparece no sistema publicado.");
+        else {
+          const {data:{session}} = await sb.auth.getSession();
+          const r = await fetch("/api/planilhas?mes=" + mes, {headers:{authorization:"Bearer " + ((session || {}).access_token || "")}});
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || "Não foi possível ler as planilhas do Drive.");
+          st.data = j; st.err = null;
+        }
+      } catch(e) { st.err = e.message; }
+      st.busy = false; st.at = Date.now(); renderSoon();
+    })();
+  }
+  return st;
+}
+const drvOf = (c, mes) => { const st = (ui.drv || {})[mes]; return st && st.data ? st.data.clientes[c.id] || null : null; };
+const DRV_TXT = {preenchida:"Preenchida no Drive", parcial:"Preenchida em parte", vazia:"Planilha vazia no Drive", sem_planilha:"Sem planilha no Drive"};
+const drvSub = d => !d ? "" : d.status === "sem_planilha" ? "Sem planilha no Drive" : `${d.preenchidas} de ${d.total} posts preenchidos`;
+function planilhasDriveHTML(vc){
+  const mes = ym(addMonths(firstOfMonth(TODAY), 1)), mD = new Date(mes + "-01T12:00:00"), cls = envioCls(vc).filter(temFeed);
+  if (!cls.length) return "";
+  const st = drvGet(mes), nomeMes = monthLabel(mD).split(" ")[0].toLowerCase();
+  if (!st.data) return `<section class="card"><div class="eyebrow">Planilhas no Drive</div><h2>Planilhas de ${esc(nomeMes)}</h2><p class="muted" style="font-size:12.5px">${st.err ? esc(st.err) : "Lendo as planilhas no Drive…"}</p></section>`;
+  const ok = cls.filter(c => (drvOf(c, mes) || {}).status === "preenchida"), nao = cls.filter(c => !ok.includes(c));
+  const li = (c, bom) => { const d = drvOf(c, mes), a = d && d.arquivos && d.arquivos[0]; return `<li class="${bom ? "ok" : "al"}">${a ? `<a href="${esc(a.link)}" target="_blank" rel="noopener" style="color:var(--fg)">${esc(c.nome)}</a>` : `<span>${esc(c.nome)}</span>`}<small>${esc(bom ? drvSub(d) : d ? (d.status === "parcial" ? "Preenchida em parte · " + drvSub(d) : DRV_TXT[d.status]) : "Sem planilha no Drive")}</small></li>`; };
+  return `<section class="card"><div class="spread"><div><div class="eyebrow">Planilhas no Drive · ${esc(monthLabel(mD))}</div><h2>Planilhas de ${esc(nomeMes)}: ${ok.length} preenchidas · ${nao.length} não preenchidas</h2></div><span class="row"><span class="muted" style="font-size:12px">Lido do Drive às ${esc(new Date(st.data.geradoEm).toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"}))}</span><button type="button" class="linkbtn" data-view="planilhas">Revisão de planilhas</button></span></div>
+    <div class="grid2"><div class="rsec"><h3>Preenchidas no Drive · ${ok.length}</h3><ul>${ok.length ? ok.map(c => li(c, true)).join("") : `<li><span>Nenhuma planilha preenchida ainda.</span></li>`}</ul></div>
+      <div class="rsec"><h3>Não preenchidas no Drive · ${nao.length}</h3><ul>${nao.length ? nao.map(c => li(c, false)).join("") : `<li class="ok"><span>Todas as planilhas estão preenchidas.</span></li>`}</ul></div></div></section>`;
+}
 function planilhasHTML(){
   const T = myTime(), cls = (visaoUnica() || T !== "C" || has("planejamento")) ? envioCls(visibleClients()).filter(temFeed) : [];
   const mes = planMes(), mD = new Date(mes + "-01T12:00:00"), atual = ym(addMonths(firstOfMonth(TODAY), 1));
   const ctl = `<div class="row"><button type="button" class="btn sm" data-act="planMes" data-d="-1" aria-label="Mês anterior">‹</button><b style="min-width:9em;text-align:center">${esc(monthLabel(mD))}</b><button type="button" class="btn sm primary" data-act="planMes" data-d="1">Trocar de mês ›</button>${mes !== atual ? `<button type="button" class="linkbtn" data-act="planMes" data-d="0">Voltar para ${esc(monthLabel(new Date(atual + "-01T12:00:00")))}</button>` : ""}</div>`;
-  const head = `<div class="spread"><div><div class="eyebrow">Planilhas no Drive</div><h1>Revisão de planilhas</h1></div>${ctl}</div><p class="muted" style="font-size:12.5px;margin-top:-6px">1. O João faz a planilha de ${esc(monthLabel(mD).toLowerCase())} na pasta 2027 do cliente e marca <b>Planilha feita</b>. 2. A Mari revisa e marca <b>Revisada · ok para pautar</b>. Terminou o mês? Clique em <b>Trocar de mês</b>.</p>`;
+  const head = `<div class="spread"><div><div class="eyebrow">Planilhas no Drive</div><h1>Revisão de planilhas</h1></div>${ctl}</div><p class="muted" style="font-size:12.5px;margin-top:-6px">1. O João faz a planilha de ${esc(monthLabel(mD).toLowerCase())} na pasta 2027 do cliente. Quando ela estiver preenchida no Drive, <b>Planilha feita</b> marca sozinho. 2. A Mari revisa e marca <b>Revisada · ok para pautar</b>. Terminou o mês? Clique em <b>Trocar de mês</b>.</p>`;
   if (!cls.length) return head + `<div class="empty"><h2>Nenhum cliente com escopo de feed</h2><p>Os clientes aparecem aqui quando têm feed no escopo.</p></div>`;
-  const M = c => planOf(c, mes), feitas = cls.filter(c => M(c).planilha), rev = cls.filter(c => M(c).revisado), aguard = feitas.filter(c => !M(c).revisado);
-  const rows = cls.map(c => { const m = M(c), link = c.drivePlan || c.drive;
+  drvGet(mes);
+  const D = c => drvOf(c, mes), M = c => { const m = planOf(c, mes), d = D(c); return d && d.status === "preenchida" && !m.planilha ? Object.assign({}, m, {planilha: true, auto: true}) : m; }, feitas = cls.filter(c => M(c).planilha), rev = cls.filter(c => M(c).revisado), aguard = feitas.filter(c => !M(c).revisado);
+  const rows = cls.map(c => { const m = M(c), d = D(c), link = c.drivePlan || c.drive;
     return `<tr><td><b>${esc(c.nome)}</b></td>
-      <td><label class="envck"><input type="checkbox" data-plan="${esc(c.id)}" data-pm="${mes}" data-ef="planilha" ${m.planilha ? "checked" : ""}><span>Feita</span></label>${quemQuando(m, "planilha")}</td>
-      <td><label class="envck" ${m.planilha ? "" : 'title="Liberado quando o João marcar a planilha como feita" style="opacity:.5;cursor:not-allowed"'}><input type="checkbox" data-plan="${esc(c.id)}" data-pm="${mes}" data-ef="revisado" ${m.revisado ? "checked" : ""} ${m.planilha ? "" : "disabled"}><span>Ok para pautar</span></label>${quemQuando(m, "revisado")}</td>
+      <td><label class="envck" ${m.auto ? 'title="Marcado automaticamente: a planilha está preenchida no Drive"' : ""}><input type="checkbox" data-plan="${esc(c.id)}" data-pm="${mes}" data-ef="planilha" ${m.planilha ? "checked" : ""} ${m.auto ? "disabled" : ""}><span>Feita</span></label>${m.auto ? "" : quemQuando(m, "planilha")}${d ? `<small class="muted" style="display:block;font-size:11px;margin:2px 0 0 26px;${d.status === "preenchida" ? "color:var(--ok)" : ""}">${esc(d.status === "parcial" ? "Drive: " + drvSub(d) : DRV_TXT[d.status])}</small>` : ""}</td>
+      <td><label class="envck" ${m.planilha ? "" : 'title="Liberado quando a planilha estiver feita" style="opacity:.5;cursor:not-allowed"'}><input type="checkbox" data-plan="${esc(c.id)}" data-pm="${mes}" data-ef="revisado" ${m.revisado ? "checked" : ""} ${m.planilha ? "" : "disabled"}><span>Ok para pautar</span></label>${quemQuando(m, "revisado")}</td>
       <td>${link ? `<a class="btn sm" href="${esc(link)}" target="_blank" rel="noopener">${svgi("drive")} ${c.drivePlan ? "Pasta 2027" : "Pasta do cliente"}</a>` : `<span class="muted" style="font-size:12px">Sem pasta</span>`}</td></tr>`; }).join("");
   return head + `<div class="kpis"><div class="kpi"><b>${feitas.length}/${cls.length}</b><span>planilhas feitas</span></div><div class="kpi ${aguard.length ? "hot" : ""}"><b>${aguard.length}</b><span>aguardando revisão da Mari</span></div><div class="kpi"><b>${rev.length}/${cls.length}</b><span>ok para pautar</span></div></div>
     <section class="card"><div class="tbw"><table class="tb"><thead><tr><th>Cliente</th><th>Planilha feita · João</th><th>Revisada · Mari</th><th>Planilha</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;

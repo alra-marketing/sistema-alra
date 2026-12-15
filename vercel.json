@@ -1,6 +1,7 @@
 {
   "functions": {
-    "api/podepostar.js": { "maxDuration": 60 }
+    "api/podepostar.js": { "maxDuration": 60 },
+    "api/planilhas.js": { "maxDuration": 60 }
   },
   "rewrites": [
     {
