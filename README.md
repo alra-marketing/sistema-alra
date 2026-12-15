@@ -9,7 +9,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 
 ## O que o sistema mostra
 
-**Menu:** Início, Revisão de planilhas, Captações, Clientes, Cliente novo, Mapa de processos e Configurações. Comercial (Diretoria), Financeiro de mídia (Diretoria e tráfego) e Dashboards (Diretoria e Head) seguem a regra por time.
+**Menu:** Início, Revisão de planilhas, Captações, Clientes, Cliente novo, Mapa de processos, Tráfego e Configurações. Comercial (Diretoria), a aba Financeiro de mídia dentro de Tráfego (Diretoria e tráfego) e Dashboards (Diretoria e Head) seguem a regra por time.
 
 **Visão única:** toda a equipe com acesso vê o mesmo menu, o mesmo Início, todos os clientes e pode escolher a unidade (Matriz ou Wellness). Só muda o que se vê: editar cadastros, gerir usuários, backup e o cofre de Acessos dos clientes continuam restritos como antes.
 
@@ -34,6 +34,10 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 **Cliente novo** (menu Gestão, e também como aba "Checklist de entrada" na ficha do cliente): checklist de entrada em 5 etapas (Sistema Alra, Google Drive, Pode Postar, primeira planilha e tráfego, se houver no escopo), mais a conferência final (`conferir.py`). Os itens do cadastro conferem sozinhos (status Ativo, segmento, contato com WhatsApp, pasta do Drive, antecedência, escopo, responsáveis, cliente ligado ao Pode Postar e conta de mídia); os outros são marcados à mão e ficam em `clientes.entrada`. Status, segmento, contato, WhatsApp, pasta do Drive e antecedência podem ser preenchidos ali mesmo; escopo e responsáveis pelo botão "Editar cadastro e escopo". A "Ficha para as automações" mostra redes, serviços, feed, vídeos e responsáveis, com "Falta" no que não estiver preenchido. Lembrete fixo: o nome do cliente tem que ser igual no Sistema Alra, no Pode Postar e nos grupos dos quadros.
 
 **Tipo de contrato** (no cadastro do cliente): *Contrato padrão* (recorrente, escopo mensal: entra em checklist de envios, escopo × entregue e revisão de planilhas) ou *Serviço único* (campo `tipo: "projeto"`, com nome do serviço, entregáveis, início e entrega final; não gera pautas mensais e tem um checklist de entrada próprio, mais curto). Ex.: a Aline é serviço único (Identidade Visual). O escopo do contrato padrão tem **Reels** (Instagram/Facebook, por semana, quinzena ou mês), que conta no escopo × entregue.
+
+**Tráfego** (menu Gestão): duas abas.
+- *Campanhas* (recria a planilha "Check List | Campanhas" do Kevin): por mês (‹ mês ›), um bloco por cliente com a landing page (Tem LP? Sim / Não / Atualizar e o link) e as campanhas, cada uma com status dos vídeos (Não temos, Roteiro, Gravados, Editados, Publicados), links das pastas e observação. "Copiar de <mês anterior>" traz os clientes e campanhas do mês anterior; "+ Adicionar cliente" coloca um cliente no mês (os com tráfego no escopo aparecem primeiro). Toda a equipe edita status e links; adicionar/tirar clientes e apagar campanhas é do tráfego e da gestão. Dados na coleção `campanhas` (um documento por cliente e mês). Dezembro/2026 foi importado da planilha (Canoas e Parobé ficaram "sem cadastro", pelo nome).
+- *Financeiro de mídia*: o mesmo de antes (Diretoria e tráfego).
 
 **Fora do menu (código e dados guardados):** Pauta da equipe, Kanban, Calendário, Aprovações e Publicações. Para voltar a mostrar uma seção, tire o nome dela de `OCULTAS` no `index.html`.
 
