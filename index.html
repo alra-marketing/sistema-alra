@@ -3162,10 +3162,10 @@ function ppDesempenhoHTML(){
 function dashboardsHTML(){
   if (!ui.dbMonth) ui.dbMonth = firstOfMonth(TODAY);
   // 15/12/2026: Dashboards hospeda os dois dashboards do Pode Postar e o desempenho individual pelas tarefas do Pode Postar.
-  const tabs = [["conteudo","Dashboard de conteúdo"],["status","Status dos conteúdos"],["desempenho","Desempenho individual"],["relatorios","Relatórios"]];
+  const tabs = [["conteudo","Dashboard de conteúdo"],["status","Status dos conteúdos"],["desempenho","Desempenho individual"]];
   if (!tabs.some(t => t[0] === ui.dbTab)) ui.dbTab = "conteudo";
   const unreadRel = S.notifs.filter(n => n.para === ui.me && !n.lida && n.relId).length;
-  const body = ui.dbTab === "conteudo" ? ppDashHTML("dash") : ui.dbTab === "status" ? ppDashHTML("status") : ui.dbTab === "desempenho" ? ppDesempenhoHTML() : relatoriosHTML(true);
+  const body = ui.dbTab === "conteudo" ? ppDashHTML("dash") : ui.dbTab === "status" ? ppDashHTML("status") : ppDesempenhoHTML();
   return `<div><div class="eyebrow">Diretoria e Head · dados do Pode Postar</div><h1>Dashboards</h1></div><div class="tabs" role="group">${tabs.map(([k, l]) => `<button type="button" data-act="dbTab" data-tab="${k}" aria-pressed="${ui.dbTab === k}">${l}${k === "relatorios" && unreadRel ? ` <span class="pill t-accent">${unreadRel}</span>` : ""}</button>`).join("")}</div>${body}`;
 }
 
@@ -3173,7 +3173,7 @@ function dashboardsHTML(){
 function integracoesHTML(){
   const d = S.cfg.drive || {};
   const row = (n, st, ok, txt) => `<div class="vrow" style="grid-template-columns:minmax(0,1.2fr) auto minmax(0,2fr)"><b>${n}</b><span class="pill ${ok ? "t-ok" : "t-warn"}">${st}</span><span class="muted" style="font-size:12.5px">${txt}</span></div>`;
-  return `<div class="vault">${row("Banco de dados (Supabase)", "Conectado", true, "Onde ficam clientes, pautas, equipe e relatórios. Região São Paulo.")}${row("Hospedagem (Vercel)", "No ar", true, "Endereço oficial do sistema e das páginas do cliente.")}${row("Google Drive da Alra", d.url ? "Pasta definida" : "Sem pasta", !!d.url, d.url ? "Pasta raiz das pastas dos clientes." : "Defina a pasta raiz abaixo.")}${row("Portal de aprovação", "Ativo", true, "Link sem login por cliente, só para aprovar (/c/…).")}${row("Onboarding do cliente", "Ativo", true, "Link sem login para o cliente responder o checklist (/o/…).")}</div>
+  return `<div class="vault">${row("Banco de dados (Supabase)", "Conectado", true, "Onde ficam clientes, pautas, equipe e relatórios. Região São Paulo.")}${row("Hospedagem (Vercel)", "No ar", true, "Endereço oficial do sistema e das páginas do cliente.")}${row("Google Drive da Alra", d.url ? "Pasta definida" : "Sem pasta", !!d.url, d.url ? "Pasta raiz das pastas dos clientes." : "Defina a pasta raiz abaixo.")}${row("Onboarding do cliente", "Ativo", true, "Link sem login para o cliente responder o checklist (/o/…).")}</div>
     <div class="card"><div class="spread"><div><div class="eyebrow">Integração</div><h2>Drive da Alra</h2></div>${d.url ? `<a class="btn sm" href="${esc(d.url)}" target="_blank" rel="noopener">${svgi("drive")} Abrir</a>` : ""}</div>
       <p class="muted" style="font-size:12.5px">Pasta raiz onde ficam as pastas dos clientes.</p>
       <div class="row" style="flex-wrap:nowrap"><input class="inp" id="driveRoot" value="${esc(d.url || "")}" placeholder="Link da pasta raiz no Google Drive" aria-label="Link da pasta raiz"><button type="button" class="btn sm primary" data-act="saveDriveRoot">Salvar</button></div></div>`;
@@ -3189,7 +3189,7 @@ function segurancaHTML(){
 function fluxosHTML(){
   const pz = prazosCfg(), cont = f => S.pecas.filter(p => canSee(p) && fluxoOf(p) === f && p.status !== "publicado").length;
   return `<p class="muted" style="font-size:12.5px;max-width:84ch">Cada tipo de pauta tem o próprio fluxo e um dono por etapa. O sistema reconhece o tipo pelo formato escolhido na criação. Pautas geradas pelo escopo do mês ficam atrasadas pela antecedência do cliente; as demais, só depois da própria data.</p>
-    <div class="tbw"><table class="tb"><thead><tr><th>Tipo</th><th>Etapas</th><th class="num">Em andamento</th></tr></thead><tbody>${Object.entries(FLUXOS).map(([k, f]) => `<tr><td><b>${esc(f.nome)}</b></td><td class="muted">${esc(f.etapas)}</td><td class="num">${cont(k)}</td></tr>`).join("")}</tbody></table></div>
+    <div class="tbw"><table class="tb"><thead><tr><th>Tipo</th><th>Etapas</th></tr></thead><tbody>${Object.entries(FLUXOS).map(([k, f]) => `<tr><td><b>${esc(f.nome)}</b></td><td class="muted">${esc(f.etapas)}</td></tr>`).join("")}</tbody></table></div>
     <section class="card"><h2>Prazo por etapa</h2><p class="muted" style="font-size:12.5px">Dias corridos que uma pauta pode ficar na mesma etapa. Passou disso, o cartão mostra "Parada há N dias". Não muda o atraso pela data.</p>
       <div class="form">${Object.entries(PRAZO_ST).map(([k, l]) => `<div class="field"><label for="pz-${k}">${l}</label><input class="inp" type="number" min="1" max="60" id="pz-${k}" data-prazo="${k}" value="${pz[k]}" ${isDirReal() ? "" : "disabled"}></div>`).join("")}</div></section>
     <section class="card"><h2>Validação do Head</h2><p class="muted" style="font-size:12.5px">Padrão para todas as pautas de cliente: na revisão, um Head valida antes de a pauta ir ao cliente. Quando quem envia já é Head (ou Diretoria), a validação é registrada no mesmo clique.</p></section>`;

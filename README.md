@@ -27,7 +27,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 - O botão **Trocar de mês** avança para o mês seguinte; o botão da pasta abre direto a pasta 2027 do cliente.
 - Cada planilha tem comentários (planejamento e gestão escrevem; cada um apaga só o que escreveu).
 
-**Dashboards** (Diretoria e Head): *Dashboard de conteúdo* e *Status dos conteúdos* do Pode Postar abertos por inteiro, *Desempenho individual* pelas tarefas do Pode Postar (por pessoa e por mês: abertas, atrasadas, vencem em 7 dias, concluídas no mês, % no prazo e tarefas de ajuste, com a lista das atrasadas) e *Relatórios* (os antigos e os backups). O Pode Postar não informa a data de conclusão da tarefa; o sistema anota quando vê cada tarefa concluída pela primeira vez (`docs` col `pp`, id `conclusoes`), então o "no prazo" vale a partir de 15/12/2026.
+**Dashboards** (Diretoria e Head): *Dashboard de conteúdo* e *Status dos conteúdos* do Pode Postar abertos por inteiro, *Desempenho individual* pelas tarefas do Pode Postar (por pessoa e por mês: abertas, atrasadas, vencem em 7 dias, concluídas no mês, % no prazo e tarefas de ajuste, com a lista das atrasadas) (a aba Relatórios saiu em 15/12/2026). O Pode Postar não informa a data de conclusão da tarefa; o sistema anota quando vê cada tarefa concluída pela primeira vez (`docs` col `pp`, id `conclusoes`), então o "no prazo" vale a partir de 15/12/2026.
 
 **Clientes → ficha:** abas Visão geral, Pode Postar, Informações do cliente, Orientações, Captações, Alinhamentos, Acessos e Feedbacks (Materiais e Pautas saíram em 15/12/2026). **Aba Pode Postar:** situação dos conteúdos, próximos posts, pedidos de ajuste com o comentário do cliente e métricas dos últimos 90 dias.
 
