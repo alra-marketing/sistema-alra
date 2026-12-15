@@ -1367,7 +1367,8 @@ const has = r => { const m = ME(); return !!m && (m.papeis || []).includes(r); }
 const isDir = () => has("diretoria");
 const isHead = () => has("head") || isDir();
 function headOfUnit(u){ const m = ME(); return !!m && (isDir() || (has("head") && m.unidade === u)); }
-/* 15/12/2026: visão única. Toda a equipe com acesso vê o mesmo que a Diretoria (menu, Início, clientes, unidades e dashboards).
+/* 15/12/2026: visão única. Toda a equipe com acesso vê o mesmo que a Diretoria (menu, Início, clientes e unidades),
+   menos Comercial, Financeiro de mídia e Dashboards, que seguem a regra por time.
    Só muda o que se vê: quem pode editar, apagar, gerir usuários e fazer backup continua igual. Clientes (portal) não mudam. */
 const visaoUnica = () => !isClient() && !!ME() && !ui.verTime;
 function unitScope(){ if (isDir() || visaoUnica()) return (ui.unidade || "todas") === "todas" ? S.unidades.map(u => u.id) : [ui.unidade]; const m = ME(); return m ? [m.unidade] : []; }
@@ -2511,9 +2512,9 @@ function navItems(){
   const todos = visaoUnica();
   if (todos || timeAtLeast("B")) it.push(["publicacao","Publicações"]);
   it.push(["captacoes","Captações"],["clientes","Clientes"],["processos","Mapa de processos"]);
-  if (todos || timeAtLeast("A")) it.push(["comercial","Comercial"]);
+  if (timeAtLeast("A")) it.push(["comercial","Comercial"]); // Comercial, Financeiro de mídia e Dashboards ficam fora da visão única
   if (midiaOk()) it.push(["midia","Financeiro de mídia"]);
-  if (todos || timeAtLeast("B")) it.push(["dashboards","Dashboards"]);
+  if (timeAtLeast("B")) it.push(["dashboards","Dashboards"]);
   if (todos || timeAtLeast("A")) it.push(["config","Configurações"]);
   return it.filter(([k]) => !OCULTAS.includes(k));
 }
@@ -3414,7 +3415,7 @@ const MID_FREQ = [["semanal","Toda semana"],["quinzenal","A cada 15 dias"],["men
 const midRecMes = x => ((x.dias || []).length || 1) * (x.freq === "mensal" ? 1 / ((x.dias || []).length || 1) : x.freq === "quinzenal" ? 2 : 4.33);
 const MID_FORMAS = ["Pix","Boleto","Cartão de crédito","Outro"];
 const DSEM = ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
-const midiaOk = () => !isClient() && !!ME() && (visaoUnica() || isDir() || isDirReal() || has("trafego"));
+const midiaOk = () => !isClient() && !!ME() && (isDir() || isDirReal() || has("trafego"));
 const brl = v => "R$ " + (Number(v) || 0).toLocaleString("pt-BR", {minimumFractionDigits:2, maximumFractionDigits:2});
 const midCanal = k => (MID_CANAIS.find(x => x[0] === k) || [k, k])[1];
 const midConta = id => (S.midiaContas || []).find(x => x.id === id);
