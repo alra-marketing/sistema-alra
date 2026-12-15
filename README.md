@@ -9,7 +9,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 
 ## O que o sistema mostra
 
-**Menu:** Início, Revisão de planilhas, Captações, Clientes, Mapa de processos e Configurações. Comercial (Diretoria), Financeiro de mídia (Diretoria e tráfego) e Dashboards (Diretoria e Head) seguem a regra por time.
+**Menu:** Início, Revisão de planilhas, Captações, Clientes, Cliente novo, Mapa de processos e Configurações. Comercial (Diretoria), Financeiro de mídia (Diretoria e tráfego) e Dashboards (Diretoria e Head) seguem a regra por time.
 
 **Visão única:** toda a equipe com acesso vê o mesmo menu, o mesmo Início, todos os clientes e pode escolher a unidade (Matriz ou Wellness). Só muda o que se vê: editar cadastros, gerir usuários, backup e o cofre de Acessos dos clientes continuam restritos como antes.
 
@@ -29,7 +29,9 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 
 **Dashboards** (Diretoria e Head): *Dashboard de conteúdo* e *Status dos conteúdos* do Pode Postar abertos por inteiro, *Desempenho individual* pelas tarefas do Pode Postar (por pessoa e por mês: abertas, atrasadas, vencem em 7 dias, concluídas no mês, % no prazo e tarefas de ajuste, com a lista das atrasadas) (a aba Relatórios saiu em 15/12/2026). O Pode Postar não informa a data de conclusão da tarefa; o sistema anota quando vê cada tarefa concluída pela primeira vez (`docs` col `pp`, id `conclusoes`), então o "no prazo" vale a partir de 15/12/2026.
 
-**Clientes → ficha:** abas Visão geral, Pode Postar, Informações do cliente, Orientações, Alinhamentos e Acessos (Materiais, Pautas, Captações, Feedbacks e o Link de aprovação saíram em 15/12/2026; as captações continuam no menu Captações). **Aba Pode Postar:** situação dos conteúdos, próximos posts, pedidos de ajuste com o comentário do cliente e métricas dos últimos 90 dias.
+**Clientes → ficha:** abas Visão geral, Pode Postar, Informações do cliente, Checklist de entrada, Orientações, Alinhamentos e Acessos (Materiais, Pautas, Captações, Feedbacks e o Link de aprovação saíram em 15/12/2026; as captações continuam no menu Captações). **Aba Pode Postar:** situação dos conteúdos, próximos posts, pedidos de ajuste com o comentário do cliente e métricas dos últimos 90 dias.
+
+**Cliente novo** (menu Gestão, e também como aba "Checklist de entrada" na ficha do cliente): checklist de entrada em 5 etapas (Sistema Alra, Google Drive, Pode Postar, primeira planilha e tráfego, se houver no escopo), mais a conferência final (`conferir.py`). Os itens do cadastro conferem sozinhos (status Ativo, segmento, contato com WhatsApp, pasta do Drive, antecedência, escopo, responsáveis, cliente ligado ao Pode Postar e conta de mídia); os outros são marcados à mão e ficam em `clientes.entrada`. Status, segmento, contato, WhatsApp, pasta do Drive e antecedência podem ser preenchidos ali mesmo; escopo e responsáveis pelo botão "Editar cadastro e escopo". A "Ficha para as automações" mostra redes, serviços, feed, vídeos e responsáveis, com "Falta" no que não estiver preenchido. Lembrete fixo: o nome do cliente tem que ser igual no Sistema Alra, no Pode Postar e nos grupos dos quadros.
 
 **Fora do menu (código e dados guardados):** Pauta da equipe, Kanban, Calendário, Aprovações e Publicações. Para voltar a mostrar uma seção, tire o nome dela de `OCULTAS` no `index.html`.
 

@@ -859,6 +859,11 @@ textarea:disabled,.inp:disabled{background:var(--surface);opacity:1;border-color
 .lgout{align-self:stretch;color:var(--muted);text-align:left;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;padding:2px 0}
 .lgout .nl{display:flex;flex-direction:column;min-width:0;line-height:1.3}.lgout .nl b{color:var(--fg);font-size:12.5px}.lgout .nl small{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
 .lgout .lgx{display:none;font-size:11.5px;font-weight:700;color:var(--muted)}.shell.min .lgout{justify-content:center}.shell.min .lgout .lgx{display:inline}
+.entlist{display:flex;flex-wrap:wrap;gap:8px}.entc{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:8px;background:var(--raised);border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:var(--shadow)}.entc[aria-pressed="true"]{outline:2px solid var(--accent)}.entc .tnum{font-size:11.5px;font-weight:700;color:var(--danger)}.entc .tnum.ok{color:var(--ok)}.entc .dot{width:8px;height:8px;border-radius:50%}
+.entf{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.ckcol{display:grid;gap:12px}.ckl{display:flex;flex-direction:column;gap:6px;list-style:none;margin:0;padding:0}
+.rsec li.ckit{padding:9px 12px}.rsec li.ckit::before{display:none}.ckit small{margin-left:26px}.ckit.ok .envck span{color:var(--muted)}
+.ckf{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:8px 12px;margin:0;font-size:13px}.ckf dt{color:var(--muted)}.ckf dd{margin:0}
 /* ===== Visual 15/12/2026 ===== */
 .kic{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;background:var(--tsoft);color:var(--tink)}
 .kic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
@@ -1008,6 +1013,7 @@ const ICONS = {
   calendario:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   pecas:'<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="11" rx="1.5"/><rect x="17" y="4" width="4" height="7" rx="1.5"/>',
   aprovacoes:'<path d="M20 6L9 17l-5-5"/>',
+  entrada:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 14l1.5 1.5L12 13M14 8h3M14 14h3"/>',
   planilhas:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/>',
   publicacao:'<path d="M4 12l16-8-6 16-3-7z"/>',
   captacoes:'<rect x="3" y="7" width="13" height="11" rx="2"/><path d="M16 11l5-3v9l-5-3"/>',
@@ -2586,7 +2592,7 @@ function navItems(){
   const it = [["inicio","Início"],["equipePauta","Pauta da equipe"],["pecas","Kanban"],["planilhas","Revisão de planilhas"],["calendario","Calendário"],["aprovacoes","Aprovações"]];
   const todos = visaoUnica();
   if (todos || timeAtLeast("B")) it.push(["publicacao","Publicações"]);
-  it.push(["captacoes","Captações"],["clientes","Clientes"],["processos","Mapa de processos"]);
+  it.push(["captacoes","Captações"],["clientes","Clientes"],["entrada","Cliente novo"],["processos","Mapa de processos"]);
   if (timeAtLeast("A")) it.push(["comercial","Comercial"]); // Comercial, Financeiro de mídia e Dashboards ficam fora da visão única
   if (midiaOk()) it.push(["midia","Financeiro de mídia"]);
   if (timeAtLeast("B")) it.push(["dashboards","Dashboards"]);
@@ -2614,7 +2620,7 @@ function render(){
   autoReports();
   const unread = S.notifs.filter(n => n.para === ui.me && !n.lida).length;
   const unreadRel = S.notifs.filter(n => n.para === ui.me && !n.lida && n.relId).length;
-  const V = {processos:processosHTML, inicio:inicioHTML, equipePauta:equipePautaHTML, calendario:calendarioHTML, pecas:pecasHTML, planilhas:planilhasHTML, aprovacoes:aprovacoesHTML, publicacao:publicacaoHTML, captacoes:captacoesHTML, clientes:clientesHTML, midia:midiaHTML, hub:hubHTML, dashboards:dashboardsHTML, config:configHTML, comercial:comercialHTML};
+  const V = {processos:processosHTML, inicio:inicioHTML, equipePauta:equipePautaHTML, calendario:calendarioHTML, pecas:pecasHTML, planilhas:planilhasHTML, entrada:entradaPagHTML, aprovacoes:aprovacoesHTML, publicacao:publicacaoHTML, captacoes:captacoesHTML, clientes:clientesHTML, midia:midiaHTML, hub:hubHTML, dashboards:dashboardsHTML, config:configHTML, comercial:comercialHTML};
   const opt = (v, l) => `<option value="${esc(v)}" ${ui.me === v ? "selected" : ""}>${esc(l)}</option>`;
   const sc = window.scrollY, keep = [...app.querySelectorAll(".board, .ap-scroll, .tbw, .epw")].map(el => [el.scrollLeft, el.scrollTop]);
   const sig = ui.view + "|" + (ui.openId || "") + "|" + (ui.modal || "") + "|" + (ui.hubId || ""); if (sig !== render.sig) { render.sig = sig; setTimeout(() => resync(), 0); }
@@ -3980,15 +3986,105 @@ function dashHTML(c){
       <div><div class="eyebrow" style="margin:6px 0">${ui.dashSt ? esc(STATUS[ui.dashSt].label) : late.length ? "Atrasadas" : "Próximas peças"}</div><div class="list">${filt.map(liHTML).join("") || `<p class="muted" style="font-size:12.5px">Nada aqui.</p>`}</div></div></div>
       <div class="card"><h2>Mês dia a dia</h2><p class="muted" style="font-size:12px">Cada ponto é uma peça, na cor da etapa. Clique no dia para ver.</p><div class="mcal">${cells}</div><div class="legend">${ORDER.map(k => `<span><i style="background:var(--s-${k});border-radius:50%"></i>${STATUS[k].label}</span>`).join("")}</div></div></div>`;
 }
+/* Checklist de entrada de cliente novo (aba da ficha). Itens com "auto" conferem sozinhos pelo cadastro;
+   os outros são marcados à mão e ficam em c.entrada[id] = {ok, por, em}. */
+const nomesPapel = (c, papel) => ((c.squad || {})[papel === "design" || papel === "audiovisual" ? "producao" : papel] || []).filter(id => papel === "planejamento" || ((person(id) || {}).papeis || []).includes(papel)).map(id => (person(id) || {}).nome).filter(Boolean);
+const ENTRADA = [
+  {sec:"1. Sistema Alra", itens:[
+    {id:"ativo", t:"Cadastrar o cliente como Ativo", auto:c => (c.status || "Ativo") === "Ativo"},
+    {id:"segmento", t:"Segmento preenchido", auto:c => !!String(c.segmento || "").trim()},
+    {id:"contato", t:"Contato com nome e WhatsApp", auto:c => !!((c.contato || {}).nome && (c.contato || {}).whatsapp)},
+    {id:"drive", t:"Link da pasta do Drive", auto:c => !!c.drive},
+    {id:"antecedencia", t:"Antecedência: quantos dias antes do mês o conteúdo vai para o cliente", auto:c => +c.antecedencia > 0},
+    {id:"escopo", t:"Escopo com as redes e a frequência dos posts", auto:c => scopeItems(c).length > 0},
+    {id:"squad", t:"Responsáveis de Planejamento, Criação e Audiovisual", auto:c => nomesPapel(c, "planejamento").length > 0 && (nomesPapel(c, "design").length + nomesPapel(c, "audiovisual").length) > 0},
+    {id:"claude", t:"Pedir ao Claude para atualizar o Drive com as planilhas de escopo, a rotina no Pode Postar e o Sistema Alra", quem:"Andressa"}]},
+  {sec:"2. Google Drive", itens:[
+    {id:"pastas", t:"Criar a pasta do cliente com as subpastas PLANEJAMENTOS, CRIAÇÃO, VÍDEOS, FOTOS e ROTEIROS"}]},
+  {sec:"3. Pode Postar", itens:[
+    {id:"ppcliente", t:"Criar o cliente no Pode Postar com o mesmo nome", auto:c => !!c.ppId, dica:"Fica marcado quando o cliente está ligado ao Pode Postar."},
+    {id:"redes", t:"Conectar as redes (Meta, TikTok, YouTube, LinkedIn)"},
+    {id:"grupos", t:"Criar o grupo do cliente nos quadros Produção de Conteúdo (criação) e Produção de Conteúdo (audiovisual), com o mesmo nome"},
+    {id:"membros", t:"Conferir se as pessoas do squad de produção são membros dos quadros"},
+    {id:"portal", t:"Convidar o cliente para o portal de aprovação e enviar as instruções"}]},
+  {sec:"4. Primeira planilha de conteúdo", itens:[
+    {id:"planilha1", t:"Pedir ao Claude a planilha do primeiro mês de acordo com o escopo (os meses seguintes saem sozinhos, 20 dias antes)", quem:"Andressa"}]},
+  {sec:"5. Tráfego", so:c => fillEscopo(c.escopo).trafego.on, itens:[
+    {id:"midia", t:"Cadastrar a conta de mídia no Sistema Alra (forma de pagamento, canais, responsável)", auto:c => (S.midiaContas || []).some(m => m.clienteId === c.id && !m.excluido)},
+    {id:"cards", t:"Criar as tarefas no quadro Cards tráfego", quem:"Kevin"}]},
+  {sec:"Para terminar", itens:[
+    {id:"conferir", t:"Rodar a conferência (conferir.py) para checar se está tudo ligado"}]}
+];
+const entradaItens = c => ENTRADA.filter(g => !g.so || g.so(c)).flatMap(g => g.itens);
+const entradaOk = (c, it) => it.auto ? !!it.auto(c) : !!((c.entrada || {})[it.id] || {}).ok;
+const entradaProg = c => { const l = entradaItens(c); return {n: l.filter(it => entradaOk(c, it)).length, t: l.length}; };
+/* Dados básicos que costumam faltar no cadastro: dá para preencher aqui mesmo (salva ao sair do campo). */
+function entradaDadosHTML(c, pode){
+  const ct = c.contato || {}, f = (id, l, v, ph, tipo) => `<div class="field"><label for="ent-${id}">${l}</label><input class="inp" id="ent-${id}" data-entf="${id}" data-cid="${esc(c.id)}" type="${tipo || "text"}" value="${esc(v == null ? "" : v)}" placeholder="${esc(ph || "")}" ${pode ? "" : "disabled"}></div>`;
+  return `<div class="rsec"><h3>Dados do cadastro · preencha aqui o que faltou</h3><div class="form entf">
+    <div class="field"><label for="ent-status">Status</label><select class="inp" id="ent-status" data-entf="status" data-cid="${esc(c.id)}" ${pode ? "" : "disabled"}>${["Em onboarding","Ativo","Aguardando material","Pausado","Encerrado"].map(x => `<option ${(c.status || "Ativo") === x ? "selected" : ""}>${x}</option>`).join("")}</select></div>
+    ${f("segmento", "Segmento", c.segmento, "Ex.: Odontologia")}${f("contatoNome", "Contato (nome)", ct.nome, "Quem aprova")}${f("whatsapp", "WhatsApp do contato", ct.whatsapp, "(51) 99999-9999", "tel")}${f("drive", "Link da pasta do Drive", c.drive, "https://drive.google.com/drive/folders/…", "url")}${f("antecedencia", "Antecedência (dias)", c.antecedencia, "7", "number")}
+  </div>${pode ? "" : `<p class="muted" style="font-size:12px">Só a gestão e o planejamento editam.</p>`}</div>`;
+}
+document.addEventListener("change", ev => {
+  const t = ev.target; if (!t.dataset || t.dataset.entf === undefined) return;
+  const c = S.clientes.find(x => x.id === t.dataset.cid); if (!c) return;
+  const k = t.dataset.entf, v = String(t.value || "").trim();
+  if (k === "drive" && v && !/^https:\/\/drive\.google\.com\//.test(v)) { toast("Cole um link do Google Drive (começa com https://drive.google.com/)."); return; }
+  if (k === "contatoNome") (c.contato = c.contato || {}).nome = v;
+  else if (k === "whatsapp") (c.contato = c.contato || {}).whatsapp = v;
+  else if (k === "antecedencia") c.antecedencia = Math.max(0, Math.min(60, parseInt(v, 10) || 0));
+  else if (k === "drive") { c.drive = v; const id = (v.match(/folders\/([\w-]+)/) || [])[1]; if (id) c.driveId = id; }
+  else c[k] = v;
+  save(); render(); toast("Cadastro atualizado");
+});
+/* Página "Cliente novo" (menu Gestão): lista os clientes com o progresso do checklist e abre o checklist do escolhido. */
+function entradaPagHTML(){
+  const cls = S.clientes.filter(c => !c.excluido && inScope(c)).map(c => ({c, p: entradaProg(c)})).sort((a, b) => (a.p.n / a.p.t) - (b.p.n / b.p.t) || a.c.nome.localeCompare(b.c.nome, "pt-BR"));
+  if (!cls.length) return `<div><h1>Cliente novo</h1></div><div class="empty"><p>Nenhum cliente cadastrado.</p></div>`;
+  if (!ui.entCli || !cls.some(x => x.c.id === ui.entCli)) ui.entCli = cls[0].c.id;
+  const c = cli(ui.entCli);
+  return `<div class="spread"><div><div class="eyebrow">Gestão</div><h1>Cliente novo</h1><p class="muted" style="font-size:12.5px;margin-top:4px">Checklist de entrada de cada cliente. Os incompletos aparecem primeiro.</p></div>${canEditClient(c) || isDir() || isHead() ? `<button type="button" class="btn primary" data-act="newClient">+ Novo cliente</button>` : ""}</div>
+    <div class="entlist">${cls.map(({c: x, p}) => `<button type="button" class="entc" data-act="entCli" data-cid="${esc(x.id)}" aria-pressed="${x.id === c.id}"><span class="dot" style="background:${esc(x.cor || "#999")}"></span><b>${esc(x.nome)}</b><span class="tnum ${p.n === p.t ? "ok" : ""}">${p.n}/${p.t}</span></button>`).join("")}</div>
+    <div class="spread" style="margin-top:4px"><h2 style="margin:0">${esc(c.nome)}</h2><button type="button" class="linkbtn" data-hub="${esc(c.id)}">Abrir ficha do cliente</button></div>
+    ${entradaHTML(c)}`;
+}
+function entradaHTML(c){
+  const e = fillEscopo(c.escopo), pode = canEditInfo(c) || isDir() || isHead() || has("planejamento"), pr = entradaProg(c);
+  const WDN = ["dom","seg","ter","qua","qui","sex","sáb"], freq = f => !f || f.on === false || !(f.dias || []).length ? "" : `${f.dias.length}x por ${f.freq === "mensal" ? "mês" : f.freq === "quinzenal" ? "quinzena" : "semana"} (${f.dias.map(n => WDN[n]).join(", ")})`;
+  const redes = [...metaRedes(c), e.tiktok.on && "TikTok", e.youtube.on && "YouTube", e.linkedin.on && "LinkedIn", e.blog.on && "Blog"].filter(Boolean);
+  const serv = [e.trafego.on && "Tráfego", e.captacao.on && "Captação", e.reuniao.on && "Reunião"].filter(Boolean);
+  const video = [e.tiktok.on && freq(e.tiktok.video) && "TikTok " + freq(e.tiktok.video), e.youtube.on && freq(e.youtube.video) && "YouTube " + freq(e.youtube.video), e.youtube.on && freq(e.youtube.shorts) && "Shorts " + freq(e.youtube.shorts)].filter(Boolean);
+  const v = (l, x) => x ? `<b>${esc(x)}</b>` : `<span style="color:var(--danger);font-weight:700">Falta</span>`;
+  const ficha = [["Quais redes", redes.join(", ")], ["Serviços", serv.join(", ") || "Nenhum (só conteúdo)"], ["Feed", freq(e.meta.feed)], ["Reels / vídeos", video.join(" · ") || "Sem campo próprio no escopo: anote no cadastro"], ["Responsável do Planejamento", nomesPapel(c, "planejamento").join(", ")], ["Responsável da Criação", nomesPapel(c, "design").join(", ")], ["Responsável do Audiovisual", nomesPapel(c, "audiovisual").join(", ")]];
+  const quando = x => new Date(x).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
+  const item = it => { const ok = entradaOk(c, it), m = (c.entrada || {})[it.id] || {};
+    return `<li class="ckit ${ok ? "ok" : ""}"><label class="envck" ${it.auto ? 'title="Confere sozinho pelo cadastro"' : ""}><input type="checkbox" ${ok ? "checked" : ""} ${it.auto || !pode ? "disabled" : ""} data-entrada="${esc(c.id)}" data-ei="${it.id}"><span>${esc(it.t)}</span></label>
+      <small>${it.auto ? (ok ? "Confere sozinho pelo cadastro" : (it.dica || "Preencha em Informações do cliente ou em Editar cadastro e escopo")) : m.ok && m.por ? `${esc((person(m.por) || {}).nome ? person(m.por).nome.split(" ")[0] : "")} · ${esc(quando(m.em))}` : ""}${it.quem ? `${it.auto || (m.ok && m.por) ? " · " : ""}Responsável: ${esc(it.quem)}` : ""}</small></li>`; };
+  return `<div class="card"><div class="spread"><div><div class="eyebrow">Cliente novo</div><h2>Checklist de entrada · ${pr.n} de ${pr.t}</h2></div>${canEditClient(c) ? `<button type="button" class="btn sm" data-act="editClient" data-cid="${esc(c.id)}">Editar cadastro e escopo</button>` : ""}</div>
+    <div class="bar"><i style="width:${pr.t ? Math.round(pr.n / pr.t * 100) : 0}%"></i></div>
+    <div class="banner" style="border-color:var(--warn);background:var(--warn-soft)"><div><b>Siga na ordem. O nome do cliente tem que ser IGUAL no Sistema Alra, no Pode Postar e nos grupos dos quadros.</b><p class="muted" style="font-size:12.5px">As automações (tarefas, conteúdos etc.) dependem dessas informações completas. Nome aqui: <b>${esc(c.nome)}</b>.</p></div></div>
+    ${entradaDadosHTML(c, pode)}
+    <div class="grid2" style="align-items:start"><div class="ckcol">${ENTRADA.filter(g => !g.so || g.so(c)).map(g => `<div class="rsec"><h3>${esc(g.sec)}</h3><ul class="ckl">${g.itens.map(item).join("")}</ul></div>`).join("")}</div>
+      <div class="rsec"><h3>Ficha para as automações</h3><dl class="ckf">${ficha.map(([l, x]) => `<dt>${esc(l)}</dt><dd>${v(l, x)}</dd>`).join("")}</dl><p class="muted" style="font-size:11.5px;margin-top:8px">Vem do cadastro e do escopo do cliente. "Falta" aparece quando a informação não está preenchida.</p></div></div></div>`;
+}
+document.addEventListener("change", ev => {
+  const t = ev.target; if (!t.dataset || t.dataset.entrada === undefined) return;
+  const c = S.clientes.find(x => x.id === t.dataset.entrada); if (!c) return;
+  const E = c.entrada = c.entrada || {};
+  E[t.dataset.ei] = t.checked ? {ok: true, por: ui.me, em: nowIso()} : {ok: false};
+  save(); render();
+});
 function hubHTML(){
   const c = S.clientes.find(x => x.id === ui.hubId);
   if (!c) { ui.view = "clientes"; return clientesHTML(); }
-  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["orient","Orientações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : [])];
+  const tabs = [["geral","Visão geral"],...(isClient() ? [] : [["podepostar","Pode Postar"]]),["info","Informações do cliente"],["entrada",`Checklist de entrada · ${entradaProg(c).n}/${entradaProg(c).t}`],["orient","Orientações"],["alinhamentos","Alinhamentos"],...(meuCliente(c) ? [["acessos","Acessos"]] : [])];
   if (!tabs.some(t => t[0] === ui.hubTab)) ui.hubTab = "geral";
   const edit = canEditClient(c);
   let body = "";
   if (ui.hubTab === "geral") body = visaoGeralCards(c); // 15/12/2026: sem o bloco de pautas (as pautas ficam no Pode Postar)
   else if (ui.hubTab === "podepostar") body = ppClienteHTML(c);
+  else if (ui.hubTab === "entrada") body = entradaHTML(c);
   else if (ui.hubTab === "materiais") body = materiaisHTML(c, canEditInfo(c));
   else if (ui.hubTab === "info") body = infoHTML(c, canEditInfo(c));
   else if (ui.hubTab === "orient") body = orientHTML(c, canEditInfo(c));
@@ -4839,13 +4935,14 @@ document.addEventListener("click", async ev => {
     case "envCom": { const key = d.cid + "|" + d.ef; ui.envCom = ui.envCom === key ? null : key; render(); setTimeout(() => { const ta = document.getElementById("enc-" + d.cid + "-" + d.ef); if (ta && ui.envCom === key) ta.focus(); }, 0); break; }
     case "envComSend": { const c = S.clientes.find(x => x.id === d.cid), ta = document.getElementById("enc-" + d.cid + "-" + d.ef), txt = ta ? ta.value.trim().slice(0, 2000) : ""; if (!c || !txt) break; const E = c.envios = c.envios || {}, m = E[d.ek] = E[d.ek] || {}, C = m.com = m.com || {}; (C[d.ef] = C[d.ef] || []).push({id: uid(), por: ui.me, em: nowIso(), texto: txt}); ta.value = ""; ui.envCom = null; save(); render(); toast("Comentário enviado"); break; }
     case "envComDel": { const c = S.clientes.find(x => x.id === d.cid), C = c && (((c.envios || {})[d.ek] || {}).com); if (!C || !C[d.ef]) break; const x = C[d.ef].find(y => y.id === d.i); if (!x || x.por !== ui.me) break; C[d.ef] = C[d.ef].filter(y => y.id !== d.i); save(); render(); break; }
+    case "entCli": ui.entCli = d.cid; render(); break;
     case "planCom": { ui.planCom = ui.planCom || {}; ui.planCom[d.cid] = !ui.planCom[d.cid]; render(); setTimeout(() => { const ta = document.getElementById("plc-" + d.cid); if (ta && ui.planCom[d.cid]) ta.focus(); }, 0); break; }
     case "planComSend": { if (!podeComentarPlan()) break; const c = S.clientes.find(x => x.id === d.cid), ta = document.getElementById("plc-" + d.cid), txt = ta ? ta.value.trim().slice(0, 2000) : ""; if (!c || !txt) break; const P = c.planilhas = c.planilhas || {}, m = P[d.pm] = P[d.pm] || {}; (m.comentarios = m.comentarios || []).push({id: uid(), por: ui.me, em: nowIso(), texto: txt}); ta.value = ""; ui.planCom[d.cid] = false; save(); render(); toast("Comentário enviado"); break; }
     case "planComDel": { const c = S.clientes.find(x => x.id === d.cid), m = c && ((c.planilhas || {})[d.pm]); if (!m || !m.comentarios) break; const x = m.comentarios.find(y => y.id === d.i); if (!x || x.por !== ui.me) break; m.comentarios = m.comentarios.filter(y => y.id !== d.i); save(); render(); break; }
     case "planMes": { const n = +d.d; ui.planMes = n ? ym(addMonths(new Date(planMes() + "-01T12:00:00"), n)) : null; render(); break; }
     case "genOpen": ui.tmp = {cid:d.cid, m:d.m}; ui.modal = "gen"; fillOverlay(); break;
     case "newClient": openClientForm(); break;
-    case "editClient": { const c = cli(ui.hubId); const cd = Object.assign(JSON.parse(JSON.stringify(c)), {_exists:true}); cd.regras = cd.regras || {}; cd.contato = cd.contato || {nome:""}; cd.squad = Object.assign({planejamento:[], producao:[], social:[], atendimento:[], trafego:[]}, cd.squad); cd.escopo = fillEscopo(cd.escopo); ui.tmp = {cd}; ui.modal = "client"; fillOverlay(); break; }
+    case "editClient": { if (d.cid) ui.hubId = d.cid; const c = cli(ui.hubId); const cd = Object.assign(JSON.parse(JSON.stringify(c)), {_exists:true}); cd.regras = cd.regras || {}; cd.contato = cd.contato || {nome:""}; cd.squad = Object.assign({planejamento:[], producao:[], social:[], atendimento:[], trafego:[]}, cd.squad); cd.escopo = fillEscopo(cd.escopo); ui.tmp = {cd}; ui.modal = "client"; fillOverlay(); break; }
     case "delClient": u.delc = !u.delc; fillOverlay(); break;
     case "delClientGo": { const id = u.cd.id; ["pecas","captacoes","materiais","acessos","feedbacks","pacotes"].forEach(col => S[col] = S[col].filter(x => x.clienteId !== id)); S.clientes = S.clientes.filter(c => c.id !== id); save(); ui.modal = null; ui.tmp = {}; ui.view = "clientes"; toast("Cliente excluído"); render(); break; }
     case "newPerson": ui.tmp = {pd:{nome:"", cargo:"", papeis:[], unidade: isDir() && ui.unidade !== "todas" ? ui.unidade : ME().unidade}}; ui.modal = "person"; fillOverlay(); break;
