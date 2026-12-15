@@ -3098,7 +3098,7 @@ function inicioHTML(){
     ${ppDashHTML()}
     ${ppAlertasHTML()}
     ${suaFilaHTML()}
-    ${(isDir() || isHead() || has("planejamento")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : "" /* só gestão (Diretoria e Head) e planejamento */}
+    ${(isDir() || isHead() || has("planejamento") || timeAtLeast("B")) && vc.length ? radarHTML(vc) + escopoEntregueHTML(vc) : "" /* só gestão (Diretoria e Head) e planejamento */}
     <section class="card"><div class="spread"><h2>Captações dos próximos 7 dias</h2><button type="button" class="linkbtn" data-view="captacoes">Abrir captações</button></div>${caps.length ? `<div class="list">${caps.map(capLi).join("")}</div>` : `<p class="muted" style="font-size:12.5px">Nenhuma captação agendada nos próximos 7 dias.</p>`}</section>
     ${T !== "C" ? stepsHTML() : ""}`;
 }
@@ -3311,7 +3311,7 @@ function planilhasDriveHTML(vc){
 }
 /* Comentários por planilha (cliente × mês), em c.planilhas[mes].comentarios = [{id, por, em, texto}].
    Planejamento e gestão escrevem; os outros só leem. Cada um apaga só o que escreveu. */
-const podeComentarPlan = () => isDir() || isHead() || has("planejamento");
+const podeComentarPlan = () => isDir() || isHead() || has("planejamento") || timeAtLeast("B"); // gestão (papel ou time A/B) e planejamento
 function planComHTML(c, mes){
   const l = (planOf(c, mes).comentarios || []).slice().sort((a, b) => String(a.em).localeCompare(String(b.em)));
   const quando = x => new Date(x).toLocaleString("pt-BR", {day:"2-digit", month:"short", hour:"2-digit", minute:"2-digit"});
