@@ -878,6 +878,7 @@ textarea:disabled,.inp:disabled{background:var(--surface);opacity:1;border-color
 .cpgrp{margin-top:8px}.cpgrp .ckh{margin-bottom:0}
 .cpscroll{overflow-x:auto;overscroll-behavior-x:contain;margin:0 -4px;padding:0 4px 6px;scrollbar-width:thin}.cptab{display:flex;flex-direction:column;gap:8px;min-width:1240px}
 .cptab.cards{min-width:1460px}.cptab.cards .cphd,.cptab.cards .cprow{grid-template-columns:minmax(180px,1.3fr) 290px 120px 170px minmax(200px,1.4fr) minmax(200px,1.3fr) minmax(140px,1fr) 32px}
+.nlfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.nlfg .inp{width:100%;min-width:0;box-sizing:border-box}.nlfg .nlfp{grid-column:span 2}@media (max-width:600px){.nlfg .nlfp{grid-column:auto}}.nlcard .spread>.row{flex-wrap:wrap;justify-content:flex-end}
 .nltb td{vertical-align:top}.nltb .inp{min-width:0;width:100%;box-sizing:border-box}.nltb td:nth-child(1){width:150px;min-width:140px}.nltb td:nth-child(2){min-width:150px}.nltb td:nth-child(3){min-width:190px}.nltb td:nth-child(n+4):nth-child(-n+5){min-width:110px}.nltb td:nth-child(6){min-width:170px}.nltb td:last-child{width:1%}.nltb .envck{white-space:nowrap}.nlpost{display:flex;flex-direction:column;gap:6px;margin-top:6px}.nlpost .cppasta{align-self:flex-start}.nlck input:checked+span{text-decoration:none!important;color:var(--ok);font-weight:700}
 .cpdelc{color:var(--danger)}.cpdelc svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}.cpdelc:hover{background:#FDE7EA}
 .cpdoc{display:flex;flex-direction:column;gap:6px;min-width:0}.cpdoc .cppasta{align-self:flex-start}
@@ -3411,17 +3412,31 @@ function nlCardHTML(c, eds){
       ${NL_ETAPAS.map(ck).join("")}
       <td><button type="button" class="btn sm" data-act="nlCom" data-cid="${esc(c.id)}" data-nk="${esc(e.k)}" aria-expanded="${aberto}" aria-label="Comentários${nc ? ": " + nc : ""}" title="Comentários">${svgi("comment")}${nc ? " " + nc : ""}</button></td></tr>${aberto ? `<tr class="plrow"><td colspan="7">${nlComHTML(c, e.k)}</td></tr>` : ""}`; }).join("");
   const dias = (e0.dias || []).map(x => WD[x].toLowerCase()).join(", ");
-  return `<section class="card nlcard"><div class="spread"><div><h2 style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${esc(c.cor || "#8A8494")}"></span>${esc(c.nome)}</h2><small class="muted">LinkedIn · newsletter ${esc((FREQ[e0.freq] || "").toLowerCase())}${dias ? " · " + esc(dias) : ""}${e0.fim ? " · até " + esc(fmtD(pd(e0.fim), {month:"short", year:"numeric"})) : ""}</small></div><span class="row" style="gap:6px">${(pz => pz ? `<a class="btn sm" href="${esc(pz)}" target="_blank" rel="noopener">${svgi("drive")} ${safeUrl(c.nlPasta) ? "Pasta das newsletters" : "Pasta de planejamento"}</a>` : `<span class="muted" style="font-size:12px">Sem pasta no Drive</span>`)(safeUrl(c.nlPasta) || c.drivePlan || c.drive)}${ed ? `<button type="button" class="linkbtn" data-act="nlPasta" data-cid="${esc(c.id)}" title="Trocar a pasta das newsletters deste cliente">Trocar pasta</button>` : ""}</span></div>
+  return `<section class="card nlcard"><div class="spread"><div><h2 style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:${esc(c.cor || "#8A8494")}"></span>${esc(c.nome)}</h2><small class="muted">LinkedIn · newsletter ${esc((FREQ[e0.freq] || "").toLowerCase())}${dias ? " · " + esc(dias) : ""}${e0.fim ? " · até " + esc(fmtD(pd(e0.fim), {month:"short", year:"numeric"})) : ""}</small></div><span class="row" style="gap:6px">${(pz => pz ? `<a class="btn sm" href="${esc(pz)}" target="_blank" rel="noopener">${svgi("drive")} ${safeUrl(c.nlPasta) ? "Pasta das newsletters" : "Pasta de planejamento"}</a>` : `<span class="muted" style="font-size:12px">Sem pasta no Drive</span>`)(safeUrl(c.nlPasta) || c.drivePlan || c.drive)}${ed ? `<button type="button" class="linkbtn" data-act="nlPasta" data-cid="${esc(c.id)}" title="Trocar a pasta das newsletters deste cliente">Trocar pasta</button>` : ""}${podeNlAdm() ? `<button type="button" class="btn sm" data-act="nlAdd" data-cid="${esc(c.id)}" title="Mudar dia, frequência ou data final da newsletter">Editar</button><button type="button" class="btn sm cpdelc" data-act="nlDel" data-cid="${esc(c.id)}" title="Tirar ${esc(c.nome)} das newsletters">${svgi("lixo")} Excluir cliente</button>` : ""}</span></div>
     ${eds.length ? `<div class="tbw"><table class="tb nltb"><thead><tr><th>Data</th><th>Tema</th><th>Documento (Google Docs)</th>${NL_ETAPAS.map(([, l, s]) => `<th>${l}</th>`).join("")}<th>Comentários</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="muted" style="font-size:12.5px">Nenhuma edição neste período.</p>`}</section>`;
+}
+const podeNlAdm = () => !isClient() && !!ME() && (isDir() || isHead() || has("planejamento") || timeAtLeast("B")); // adicionar/excluir clientes: gestão e planejamento
+function nlFormHTML(){
+  const id = ui.nlAdd, c = id && id !== "new" ? S.clientes.find(x => x.id === id) : null, n = c ? fillEscopo(c.escopo).linkedin.newsletter : {freq:"quinzenal", dias:[3]};
+  const opts = visibleClients().filter(x => !temNews(x) && !ehProjeto(x)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  const dia = Number((n.dias || [])[0] || 3);
+  return `<section class="card nlform"><h2>${c ? "Editar newsletter · " + esc(c.nome) : "Adicionar cliente às newsletters"}</h2>
+    <div class="nlfg">${c ? "" : `<label class="selw"><span>Cliente</span><select class="inp sm" id="nlf-cli"><option value="">Escolha o cliente…</option>${opts.map(x => `<option value="${esc(x.id)}">${esc(x.nome)}</option>`).join("")}</select></label>`}
+      <label class="selw"><span>Dia da postagem</span><select class="inp sm" id="nlf-dia">${[1,2,3,4,5].map(d => `<option value="${d}" ${dia === d ? "selected" : ""}>${WD[d]}</option>`).join("")}</select></label>
+      <label class="selw"><span>Frequência</span><select class="inp sm" id="nlf-freq">${[["quinzenal","A cada 15 dias"],["mensal","1× por mês"],["semanal","Toda semana"]].map(([v, l]) => `<option value="${v}" ${(n.freq || "quinzenal") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="selw"><span>Até (opcional)</span><input class="inp sm" type="date" id="nlf-fim" value="${esc(n.fim || "")}"></label>
+      <label class="selw nlfp"><span>Pasta das newsletters (opcional)</span><input class="inp sm" type="url" id="nlf-pasta" value="${esc((c && c.nlPasta) || "")}" placeholder="Link da pasta no Drive"></label></div>
+    <div class="row"><button type="button" class="btn sm primary" data-act="nlAddOk" data-cid="${esc(c ? c.id : "")}">${c ? "Salvar" : "Adicionar"}</button><button type="button" class="btn sm" data-act="nlAddX">Cancelar</button></div></section>`;
 }
 function newslettersHTML(){
   const cls = nlCls(), off = ui.nlOff || 0, mS = addMonths(firstOfMonth(TODAY), off), mE = endOfMonth(mS), lp = nlPosta();
   const ctl = `<div class="row"><button type="button" class="btn sm" data-act="nlMes" data-d="-1" aria-label="Mês anterior">‹</button><b style="min-width:9em;text-align:center">${esc(monthLabel(mS))}</b><button type="button" class="btn sm" data-act="nlMes" data-d="1" aria-label="Próximo mês">›</button>${off ? `<button type="button" class="linkbtn" data-act="nlMes" data-d="0">Voltar para ${esc(monthLabel(firstOfMonth(TODAY)))}</button>` : ""}</div>`;
   const head = `<div class="spread"><div><div class="eyebrow">LinkedIn · postagem manual</div><h1>Newsletters</h1></div>${ctl}</div><p class="muted" style="font-size:12.5px;margin-top:-6px">1. O planejamento escreve a newsletter no <b>Google Docs da edição</b> (botão <b>Abrir documento</b>). Os documentos ficam na <b>pasta das newsletters</b> de cada cliente, separados por mês (ex.: 2027-02 Fevereiro). Edição sem documento? Crie na pasta do mês e cole o link aqui. 2. A revisão interna marca <b>Revisada</b>. 3. ${esc(lp ? lp.nome.split(" ")[0] : "A gestora")} posta no LinkedIn, marca <b>Postada</b> e cola o link do post. As edições saem do escopo do cliente (LinkedIn › Newsletter); dá para mudar a data de uma edição.</p>`;
-  if (!cls.length) return head + `<div class="empty"><h2>Nenhum cliente com newsletter no escopo</h2><p>Ligue LinkedIn › Newsletter no escopo do cliente para as edições aparecerem aqui.</p></div>`;
+  const add = podeNlAdm() ? (ui.nlAdd ? nlFormHTML() : `<div><button type="button" class="btn sm primary" data-act="nlAdd">+ Adicionar cliente</button></div>`) : "";
+  if (!cls.length) return head + add + `<div class="empty"><h2>Nenhum cliente com newsletter no escopo</h2><p>Clique em + Adicionar cliente (ou ligue LinkedIn › Newsletter no escopo do cliente) para as edições aparecerem aqui.</p></div>`;
   const by = cls.map(c => [c, nlEds(c, mS, mE)]), all = by.flatMap(x => x[1]), n = f => all.filter(e => e.m[f]).length, late = all.filter(e => nlPasso(e).late).length;
   return head + `<div class="kpis k5">${kpiI("relatorios", "lilas", all.length, "edições no mês")}${kpiI("comment", "pessego", n("escrita"), "escritas")}${kpiI("aprovacoes", "agua", n("revisada"), "revisadas")}${kpiI("publicacao", "verde", n("postada") + "/" + all.length, "postadas")}${kpiI("bell", "verm", late, "atrasadas", late ? "bad" : "")}</div>
-    ${by.map(([c, eds]) => nlCardHTML(c, eds)).join("")}`;
+    ${add}${by.map(([c, eds]) => nlCardHTML(c, eds)).join("")}`;
 }
 /* Início: edições pendentes (atrasadas ou nos próximos 14 dias), com o próximo passo e quem faz. */
 function nlInicioHTML(){
@@ -5176,6 +5191,26 @@ document.addEventListener("click", async ev => {
     case "planCom": { ui.planCom = ui.planCom || {}; ui.planCom[d.cid] = !ui.planCom[d.cid]; render(); setTimeout(() => { const ta = document.getElementById("plc-" + d.cid); if (ta && ui.planCom[d.cid]) ta.focus(); }, 0); break; }
     case "planComSend": { if (!podeComentarPlan()) break; const c = S.clientes.find(x => x.id === d.cid), ta = document.getElementById("plc-" + d.cid), txt = ta ? ta.value.trim().slice(0, 2000) : ""; if (!c || !txt) break; const P = c.planilhas = c.planilhas || {}, m = P[d.pm] = P[d.pm] || {}; (m.comentarios = m.comentarios || []).push({id: uid(), por: ui.me, em: nowIso(), texto: txt}); ta.value = ""; ui.planCom[d.cid] = false; save(); render(); toast("Comentário enviado"); break; }
     case "planComDel": { const c = S.clientes.find(x => x.id === d.cid), m = c && ((c.planilhas || {})[d.pm]); if (!m || !m.comentarios) break; const x = m.comentarios.find(y => y.id === d.i); if (!x || x.por !== ui.me) break; m.comentarios = m.comentarios.filter(y => y.id !== d.i); save(); render(); break; }
+    case "nlAdd": { if (!podeNlAdm()) break; ui.nlAdd = d.cid || "new"; render(); setTimeout(() => { const f = document.querySelector(".nlform"); if (f) f.scrollIntoView({block:"nearest", behavior:"smooth"}); }, 0); break; }
+    case "nlAddX": { ui.nlAdd = null; render(); break; }
+    case "nlAddOk": {
+      if (!podeNlAdm()) break;
+      const v = k => { const el = document.getElementById(k); return el ? String(el.value || "").trim() : ""; };
+      const c = S.clientes.find(x => x.id === (d.cid || v("nlf-cli"))); if (!c) { toast("Escolha o cliente."); break; }
+      const pasta = v("nlf-pasta"), fim = v("nlf-fim");
+      if (pasta && !/^https:\/\//.test(pasta)) { toast("Cole um link de pasta que comece com https://"); break; }
+      if (fim && fim < ymd(TODAY) && !d.cid) { toast("A data final já passou."); break; }
+      c.escopo = fillEscopo(c.escopo); c.escopo.linkedin = Object.assign({}, c.escopo.linkedin, {on: true});
+      c.escopo.linkedin.newsletter = Object.assign({on: true, dias: [Number(v("nlf-dia")) || 3], freq: v("nlf-freq") || "quinzenal"}, fim ? {fim} : {});
+      if (pasta) c.nlPasta = pasta; else if (d.cid) delete c.nlPasta;
+      ui.nlAdd = null; save(); toast(d.cid ? `Newsletter de ${c.nome} atualizada.` : `${c.nome} adicionado às newsletters.`); render(); break;
+    }
+    case "nlDel": {
+      if (!podeNlAdm()) break; const c = S.clientes.find(x => x.id === d.cid); if (!c) break;
+      if (!confirm(`Tirar ${c.nome} das newsletters? As próximas edições deixam de aparecer. Os documentos no Drive e o histórico ficam guardados.`)) break;
+      c.escopo = fillEscopo(c.escopo); c.escopo.linkedin.newsletter = Object.assign({}, c.escopo.linkedin.newsletter, {on: false});
+      if (ui.nlAdd === c.id) ui.nlAdd = null; save(); toast(`${c.nome} saiu das newsletters.`); render(); break;
+    }
     case "nlPasta": { if (!podeNl()) break; const c = S.clientes.find(x => x.id === d.cid); if (!c) break; const v = prompt(`Link da pasta do Drive onde ficam as newsletters de ${c.nome} (deixe vazio para usar a pasta de planejamento):`, c.nlPasta || ""); if (v === null) break; const u = v.trim(); if (u && !/^https:\/\//.test(u)) { toast("Cole um link que comece com https://"); break; } if (u) c.nlPasta = u; else delete c.nlPasta; save(); render(); break; }
     case "nlMes": { const n = +d.d; ui.nlOff = n ? (ui.nlOff || 0) + n : 0; render(); break; }
     case "nlCom": { const k = d.cid + "|" + d.nk; ui.nlCom = ui.nlCom === k ? null : k; render(); setTimeout(() => { const ta = document.getElementById("nlc-" + d.cid + "-" + d.nk); if (ta && ui.nlCom) ta.focus(); }, 0); break; }
