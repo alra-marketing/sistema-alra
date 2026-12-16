@@ -21,7 +21,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 - *Escopo × entregue* (só gestão e planejamento): posts previstos no escopo de cada cliente comparados com os conteúdos criados no Pode Postar, no mês atual ou no próximo.
 - *Captações dos próximos 7 dias* e *Primeiros passos*.
 
-**Revisão de planilhas** (abaixo do Início no menu): por cliente com feed no escopo e por mês.
+**Revisão de planilhas** (abaixo do Início no menu): por cliente com feed no escopo e por mês. *+ Adicionar cliente* inclui outro cliente e o ícone de lixeira ao lado do nome exclui (campo `planRev` no cliente: true = incluído à mão, false = excluído; marcas e comentários ficam guardados). Adicionar/excluir é da gestão e do planejamento.
 1. O João faz a planilha "Pauta <Mês> <Ano> - <Cliente>.xlsx" em `CLIENTE/PLANEJAMENTO/2027/<NN - Mês>/` e marca **Planilha feita** (marca sozinho quando a leitura do Drive estiver ligada e a planilha estiver preenchida).
 2. A Mari revisa e marca **Revisada · ok para pautar**.
 - O botão **Trocar de mês** avança para o mês seguinte; o botão da pasta abre direto a pasta 2027 do cliente.
