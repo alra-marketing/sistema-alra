@@ -55,7 +55,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 | `api/planilhas.js` | Lê as planilhas de pauta no Google Drive e diz, por cliente e mês, se estão preenchidas (conta os posts com Conteúdo ou Legenda). Ignora a pasta "Já usado". | `GOOGLE_SERVICE_ACCOUNT` |
 | `api/portal.js` | Portal do cliente `/c/<token>` (link antigo de aprovação). Não gera mais notificação de aprovação ou ajuste. | — |
 | `api/briefing.js` | Onboarding do cliente `/o/<token>`. | — |
-| `api/usuarios.js` | Acessos da equipe (só Diretoria). | — |
+| `api/usuarios.js` | Acessos da equipe (só Diretoria). | `SENHA_PADRAO` |
 | `api/cron-backup.js` | Backup semanal do banco no bucket privado `backups` (domingo 21h47, Brasília) e botão "Fazer backup agora". | `CRON_SECRET` |
 
 **Ligações gravadas nos cadastros:** `clientes.ppId` (cliente no Pode Postar), `pessoas.ppId` (membro no Pode Postar, para Sua fila), `clientes.drivePlan` (pasta 2027 no Drive), `clientes.drive` (pasta do cliente). Marcações: `clientes.envios[período]` (checklist e comentários) e `clientes.planilhas["AAAA-MM"]` (revisão e comentários).
@@ -68,6 +68,7 @@ Sistema de gestão da Alra Marketing. Desde dezembro de 2026, o fluxo de conteú
 |---|---|
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Banco e login (entram sozinhas ao ligar o banco ao projeto em *Storage*). |
 | `CRON_SECRET` | Backup automático. |
+| `SENHA_PADRAO` | Senha do primeiro acesso da equipe, com pelo menos 8 caracteres. Sem ela, liberar e redefinir acessos não funciona. |
 | `PODEPOSTAR_TOKEN` | Chave do Pode Postar (token "Sistema Alra", só leitura, criado em Pode Postar → Configurações → MCP → Tokens). Está no nome de quem criou: se essa pessoa sair ou gerar de novo, troque aqui. |
 | `GOOGLE_SERVICE_ACCOUNT` | Opcional. JSON inteiro da chave de uma conta de serviço do Google com a Google Drive API ativada. Compartilhe a pasta "CLIENTES ALRA ✨" com o e-mail dela como Leitor. Sem ela, o João marca a planilha à mão. |
 
@@ -96,7 +97,7 @@ O sistema não guarda mais imagens: o conteúdo e as mídias ficam no Pode Posta
 
 ## Pendências
 
-- [ ] Deixar este repositório privado no GitHub (hoje está público; não há senhas nele, mas o código fica visível).
+- [ ] Deixar este repositório privado no GitHub (hoje está público e o código fica visível).
 - [ ] Ligar a leitura das planilhas no Drive (`GOOGLE_SERVICE_ACCOUNT`), se for usar.
 - [x] Revisão de segurança do Supabase (15/12/2026, `supabase/seguranca-20261215.sql`): funções internas fora do alcance da API; checagens de acesso só para quem está logado.
 - [ ] Ligar a proteção contra senhas vazadas: Supabase → *Authentication → Providers → Email → Prevent use of leaked passwords* (pode exigir plano pago).

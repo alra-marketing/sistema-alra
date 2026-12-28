@@ -6,7 +6,7 @@
 //  - trocar-senha (a própria pessoa): grava a nova senha e libera o acesso.
 const db = require("./_supa");
 const DOMINIO = "@alramarketing.com.br";
-const PADRAO = process.env.SENHA_PADRAO || "senha0123";
+const PADRAO = process.env.SENHA_PADRAO || ""; // só na Vercel, nunca no código
 const H = () => ({ apikey: db.KEY, Authorization: `Bearer ${db.KEY}`, "Content-Type": "application/json" });
 const low = s => String(s || "").trim().toLowerCase();
 
@@ -59,6 +59,7 @@ module.exports = async (req, res) => {
 
     const email = low(body.email);
     if (acao === "liberar" || acao === "redefinir") {
+      if (PADRAO.length < 8) return res.status(500).json({ error: "Falta configurar a senha padrão: crie SENHA_PADRAO na Vercel, com pelo menos 8 caracteres, e faça um Redeploy." });
       if (!email.endsWith(DOMINIO)) return res.status(400).json({ error: `O acesso é liberado só para e-mails ${DOMINIO}.` });
       if (email === me) return res.status(400).json({ error: "Para mudar a sua própria senha, use Meu perfil." });
       const alvo = pessoas.find(p => low(p.data.email) === email && !p.data.excluido);
