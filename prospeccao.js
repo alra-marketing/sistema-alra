@@ -117,12 +117,14 @@ async function mostrar(p = pagina) {
   try {
     const [c] = await pedir(bd().from("prospec_config").select("*"));
     if (!c) throw new Error("configuração do agente não encontrada.");
-    estado.textContent = !c.ativo ? "Agente desligado" : c.conectado === false ? "WhatsApp desconectado" : c.modo_teste ? "Agente ligado em teste" : "Agente ligado";
+    estado.textContent = !c.ativo ? "Agente desligado" : c.conectado === false ? "WhatsApp desconectado" : [c.atende_entrada && "Atendimento ligado", `Prospecção ${ritmo(c)}`].filter(Boolean).join(" · ");
     estado.setAttribute("aria-pressed", String(c.ativo && c.conectado !== false));
     const conteudo = await ({ funil, reunioes, importar, textos, agente })[p](c);
     corpo.replaceChildren(...[conteudo].flat().filter(Boolean));
   } catch (e) { corpo.replaceChildren(vazio("Não foi possível carregar", e.message, botao("Tentar de novo", () => mostrar()))); }
 }
+
+const ritmo = (c) => !c.prospecta ? "pausada" : c.modo_teste ? "em teste" : "ligada";
 
 async function funil() {
   await carregar();
@@ -130,7 +132,7 @@ async function funil() {
   const quadro = h("div", { className: "pp-funil" });
   const pintar = () => {
     const t = filtro.toLowerCase();
-    const vistos = leads.filter((l) => !t || [l.empresa, l.contato, l.telefone, l.bairro, l.cidade, l.nicho, l.dono].some((x) => x?.toLowerCase().includes(t)));
+    const vistos = leads.filter((l) => !t || [l.empresa, l.contato, l.telefone, l.bairro, l.cidade, l.nicho, l.dono, l.origem].some((x) => x?.toLowerCase().includes(t)));
     quadro.replaceChildren(...Object.entries(ETAPAS).map(([e, nome]) => {
       const daqui = vistos.filter((l) => l.etapa === e);
       return h("section", { className: "col" }, h("div", { className: "col-h" }, h("b", {}, nome), h("span", {}, String(daqui.length))), daqui.slice(0, 100).map((l) =>
@@ -234,7 +236,8 @@ async function importar() {
     oferta: ["O que o agente sabe sobre a agência", "Quem é a Alra, para quem trabalha e o que acontece na reunião. Ele só afirma o que estiver escrito aqui ou em Dúvidas.", 3000],
     texto_tom: ["Jeito de falar", "Tom e tamanho das mensagens.", 1500],
     texto_abordagem: ["Primeira mensagem", "Como abrir a conversa. O agente escreve uma mensagem diferente para cada lead seguindo esta orientação.", 3000],
-    texto_resposta: ["Quando a pessoa responde", "Como conduzir até a reunião.", 3000],
+    texto_resposta: ["Quando a pessoa responde à prospecção", "Como conduzir até a reunião.", 3000],
+    texto_entrada: ["Quando a pessoa chama primeiro", "Para quem vem de anúncio, indicação ou do site: como receber, o que perguntar e quando convidar para a reunião.", 3000],
     texto_followup: ["Quando a pessoa não responde", "Como retomar o contato dias depois.", 3000],
     texto_duvidas: ["Dúvidas e objeções", "Escreva a pergunta e a resposta certa. Ex.: “Já tenho agência”: podemos mostrar uma ideia sem compromisso.", 8000],
     texto_confirmacao: ["Confirmação da reunião", "Enviada exatamente assim. Mantenha {quando} e {link}; {minutos} é opcional.", 1000],
@@ -258,29 +261,33 @@ async function importar() {
 
 async function agente(c) {
   const hoje = new Date(new Date().toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" }) + "T00:00:00-03:00").toISOString();
-  const [feitos, falhas] = await Promise.all([pedir(bd().from("prospec_contatos").select("id").gte("criado_em", hoje).neq("status", "sem_whatsapp")), pedir(bd().from("prospec_execucoes").select("em,erro").not("erro", "is", null).order("id", { ascending: false }).limit(5))]);
+  const [feitos, falhas] = await Promise.all([pedir(bd().from("prospec_contatos").select("id").gte("criado_em", hoje).eq("entrada", false).neq("status", "sem_whatsapp")), pedir(bd().from("prospec_execucoes").select("em,erro").not("erro", "is", null).order("id", { ascending: false }).limit(5))]);
   const lista = (s) => String(s ?? "").split(/[,\s]+/).filter(Boolean);
   const fone = (t) => { const n = telefoneBr(t); if (!n) throw new Error(`Telefone inválido: ${t}`); return n; };
   const falta = [!c.link_reuniao && "o link da reunião", !c.alerta_telefone && "o WhatsApp que recebe os avisos"].filter(Boolean);
-  return [h("section", { className: "card pp-medio" }, h("h2", {}, c.ativo ? (c.modo_teste ? "Ligado em modo de teste" : "Ligado") : "Desligado"),
+  return [h("section", { className: "card pp-medio" }, h("h2", {}, c.ativo ? "Agente ligado" : "Agente desligado"),
       c.ativo && c.conectado === false && h("p", { className: "err" }, "O WhatsApp está desconectado. Leia o QR code de novo no painel da Z-API."),
-      h("p", { className: "muted" }, falta.length ? `Para ligar, preencha abaixo ${falta.join(" e ")}.` : c.modo_teste ? "No modo de teste, o agente só fala com os números da lista de teste." : `${feitos.length} de ${c.limite_diario} abordagens hoje.`),
+      h("p", { className: "muted" }, falta.length ? `Para ligar, preencha abaixo ${falta.join(" e ")}.` : `Prospecção ${ritmo(c)}: ${feitos.length} de ${c.limite_diario} abordagens hoje.`),
+      !falta.length && h("p", { className: "muted" }, c.atende_entrada ? "Atendimento ligado: responde a qualquer hora quem chamar primeiro." : "Atendimento desligado: quem chamar primeiro não é respondido nem cadastrado."),
       avisoLeitura(), soAdmin() && h("div", {}, !c.ativo && falta.length ? null : botao(c.ativo ? "Desligar agente" : "Ligar agente", acao(async () => {
-        if (!c.ativo && !c.modo_teste && !confirm("O agente vai começar a enviar mensagens a leads reais. Ligar?")) return;
+        if (!c.ativo && ((c.prospecta && !c.modo_teste) || c.atende_entrada) && !confirm("O agente vai começar a falar com pessoas reais. Ligar?")) return;
         await salvarConfig({ ativo: !c.ativo }, c.ativo ? "Agente desligado." : "Agente ligado.");
       }), c.ativo ? "danger" : "primary"))),
     formulario(async (ev) => {
-      const f = new FormData(ev.target), n = (k) => Number(f.get(k)), modo_teste = f.has("modo_teste");
-      if (c.ativo && c.modo_teste && !modo_teste && !confirm("O agente está ligado e vai começar a falar com leads reais. Continuar?")) return;
+      const f = new FormData(ev.target), n = (k) => Number(f.get(k)), modo_teste = f.has("modo_teste"), prospecta = f.has("prospecta"), atende_entrada = f.has("atende_entrada");
+      if (c.ativo && prospecta && !modo_teste && (c.modo_teste || !c.prospecta) && !confirm("O agente está ligado e vai começar a abordar leads reais. Continuar?")) return;
+      if (c.ativo && atende_entrada && !c.atende_entrada && !confirm("O agente vai responder qualquer pessoa que chamar neste número, a qualquer hora. Continuar?")) return;
       const horas = lista(f.get("horarios_reuniao"));
       if (!horas.length || horas.some((x) => !/^([01]\d|2[0-3]):[0-5]\d$/.test(x))) throw new Error("Escreva os horários como 10:00, 14:30.");
       const feriados = lista(f.get("feriados")).map((x) => { const m = x.match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if (!m) throw new Error("Escreva os feriados como 25/12/2027."); return `${m[3]}-${m[2]}-${m[1]}`; });
       const link = f.get("link_reuniao").trim();
       if (link && !/^https:\/\//.test(link)) throw new Error("O link da reunião precisa começar com https://");
-      await salvarConfig({ modo_teste, telefones_teste: lista(f.get("telefones_teste").replace(/[-() ]/g, "")).map(fone), alerta_telefone: f.get("alerta_telefone").trim() ? fone(f.get("alerta_telefone")) : null, link_reuniao: link || null,
+      await salvarConfig({ modo_teste, prospecta, atende_entrada, telefones_teste: lista(f.get("telefones_teste").replace(/[-() ]/g, "")).map(fone), alerta_telefone: f.get("alerta_telefone").trim() ? fone(f.get("alerta_telefone")) : null, link_reuniao: link || null,
         limite_diario: n("limite_diario"), intervalo_min: n("intervalo_min"), hora_inicio: n("hora_inicio"), hora_fim: n("hora_fim"), max_followups: n("max_followups"), dias_followup: n("dias_followup"), duracao_min: n("duracao_min"), horarios_reuniao: horas, feriados }, "Configuração salva.");
     }, h("h2", {}, "Configuração"),
-      h("label", { className: "row" }, h("input", { type: "checkbox", name: "modo_teste", checked: c.modo_teste }), "Modo de teste"),
+      h("label", { className: "row" }, h("input", { type: "checkbox", name: "atende_entrada", checked: c.atende_entrada }), "Atender quem chama primeiro (anúncios, indicação, site)"),
+      h("label", { className: "row" }, h("input", { type: "checkbox", name: "prospecta", checked: c.prospecta }), "Prospecção: abordar leads da lista e retomar contato"),
+      h("label", { className: "row" }, h("input", { type: "checkbox", name: "modo_teste", checked: c.modo_teste }), "Prospecção em modo de teste: só com os números abaixo"),
       campo("Números de teste, separados por vírgula", "telefones_teste", c.telefones_teste.join(", ")),
       h("div", { className: "form" }, campo("WhatsApp que recebe os avisos", "alerta_telefone", c.alerta_telefone, { type: "tel" }), campo("Link da reunião", "link_reuniao", c.link_reuniao, { type: "url" })),
       h("div", { className: "form" }, campo("Abordagens por dia", "limite_diario", c.limite_diario, { type: "number", min: 0, max: 40, required: true }), campo("Minutos entre abordagens", "intervalo_min", c.intervalo_min, { type: "number", min: 5, required: true }),
@@ -300,11 +307,11 @@ async function agente(c) {
     const T = {
       crm_leads: [L(1, "Studio Aurora", "reuniao", "Pilates", "Trindade", { prioridade: "A", contato: "Helena" }), L(2, "Box Maré", "conversando", "Crossfit", "Campeche"), L(3, "Clínica Vértice", "conversando", "Fisioterapia", "Centro", { agente: false }), L(4, "Yoga do Lago", "abordado", "Yoga", "Lagoa"), L(5, "Academia Pulso", "novo", "Academia", "Estreito"), L(6, "Verde Prato", "novo", "Alimentação saudável", "Itacorubi", { prioridade: "C" })],
       crm_eventos: [{ id: 1, lead_id: 1, de: "conversando", para: "reuniao", por: "agente", em: dia(0) }],
-      prospec_contatos: [{ id: 1, lead_id: 1, status: "agendado", resumo: "Quer encher as turmas da manhã. Aceitou uma conversa de 20 minutos.", criado_em: dia(0) }],
+      prospec_contatos: [{ id: 1, lead_id: 1, status: "agendado", resumo: "Quer encher as turmas da manhã. Aceitou uma conversa de 20 minutos.", criado_em: dia(0), entrada: false }],
       prospec_mensagens: [["agente", "Oi! Sou o assistente virtual da Alra Wellness. Vi que vocês têm turmas de pilates na Trindade. Faz sentido uma conversa online rápida? Se preferir não receber mensagens, é só me dizer."], ["lead", "Pode ser, amanhã às 10h?"], ["agente", "Combinado, amanhã às 10h!"]].map(([origem, texto], i) => ({ id: i + 1, contato_id: 1, origem, texto, tipo: "texto", status: "ok", em: dia(0) })),
       prospec_reunioes: [], prospec_execucoes: [],
-      prospec_config: [{ id: true, ativo: true, modo_teste: true, conectado: true, telefones_teste: ["5548900000001"], alerta_telefone: "5548900000002", link_reuniao: "https://calendar.app.google/exemplo", limite_diario: 15, intervalo_min: 20, hora_inicio: 9, hora_fim: 18, max_followups: 2, dias_followup: 3, duracao_min: 20, horarios_reuniao: ["10:00", "14:00"], feriados: [], textos_anteriores: null,
-        oferta: "Agência de marketing para negócios de bem-estar.", texto_tom: "Conversa entre profissionais, frases curtas.", texto_abordagem: "Observação específica sobre o negócio e convite para conversar.", texto_resposta: "Responder primeiro ao que a pessoa disse e depois oferecer horários.", texto_followup: "Um ângulo novo e curto, sem cobrar.", texto_duvidas: "", texto_confirmacao: "Combinado, {quando}! O link é este: {link}" }],
+      prospec_config: [{ id: true, ativo: true, modo_teste: true, prospecta: true, atende_entrada: false, conectado: true, telefones_teste: ["5548900000001"], alerta_telefone: "5548900000002", link_reuniao: "https://calendar.app.google/exemplo", limite_diario: 15, intervalo_min: 20, hora_inicio: 9, hora_fim: 18, max_followups: 2, dias_followup: 3, duracao_min: 20, horarios_reuniao: ["10:00", "14:00"], feriados: [], textos_anteriores: null,
+        oferta: "Agência de marketing para negócios de bem-estar.", texto_tom: "Conversa entre profissionais, frases curtas.", texto_abordagem: "Observação específica sobre o negócio e convite para conversar.", texto_resposta: "Responder primeiro ao que a pessoa disse e depois oferecer horários.", texto_entrada: "Agradecer o contato, entender o que a pessoa busca e convidar para a reunião.", texto_followup: "Um ângulo novo e curto, sem cobrar.", texto_duvidas: "", texto_confirmacao: "Combinado, {quando}! O link é este: {link}" }],
     };
     T.prospec_reunioes.push({ id: 1, contato_id: 1, inicio: dia(1), status: "marcada", prospec_contatos: { resumo: T.prospec_contatos[0].resumo, crm_leads: T.crm_leads[0] } });
     const de = (t) => {
