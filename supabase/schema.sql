@@ -15,7 +15,7 @@ create index if not exists docs_cliente_idx on public.docs ((data->>'clienteId')
 -- 2. Administradores iniciais (podem entrar mesmo antes de estarem na Equipe)
 create table if not exists public.admins (email text primary key);
 alter table public.admins enable row level security;  -- sem políticas: ninguém lê pelo navegador
-insert into public.admins (email) values ('pablo@alramarketing.com.br'), ('pablosansouza@gmail.com') on conflict do nothing;
+-- Cadastre aqui o e-mail do primeiro administrador: insert into public.admins (email) values ('...');
 
 -- 3. Quem pode entrar: administradores ou pessoas da Equipe com e-mail cadastrado
 create or replace function public.is_admin() returns boolean language sql stable security definer set search_path = public as $$

@@ -1,5 +1,5 @@
 /* Prospecção: leads, conversas, reuniões e textos do agente de WhatsApp (tabelas crm_* e prospec_* do Supabase).
-   Usa o login e os componentes do index.html (sb, mode, isAdmin, toast). A tela vive num elemento próprio, que o
+   Usa o login e os componentes do index.html (sb, mode, isDirAuth, toast). A tela vive num elemento próprio, que o
    render() do sistema recoloca no lugar: assim a sincronização não apaga o que está sendo digitado. */
 const Prospeccao = (() => {
   // Leitura do CSV exportado do Excel ou Google Planilhas.
@@ -222,12 +222,12 @@ async function importar() {
 
 
   const salvarConfig = async (v, aviso) => {
-    if (!(await pedir(bd().from("prospec_config").update(v).eq("id", true).select("id"))).length) throw new Error("Só administradores podem mudar o agente.");
+    if (!(await pedir(bd().from("prospec_config").update(v).eq("id", true).select("id"))).length) throw new Error("Só a Diretoria pode mudar o agente.");
     sujo = false; toast(aviso); await mostrar();
   };
-  const soAdmin = () => isAdmin || mode === "demo";
-  const avisoLeitura = () => !soAdmin() && h("p", { className: "muted" }, "Você pode ver, mas só administradores podem mudar o agente.");
-  /** Formulário que avisa se houver mudança não salva e fica só para leitura para quem não é administrador. */
+  const soAdmin = () => isDirAuth() || mode === "demo";
+  const avisoLeitura = () => !soAdmin() && h("p", { className: "muted" }, "Você pode ver, mas só a Diretoria pode mudar o agente.");
+  /** Formulário que avisa se houver mudança não salva e fica só para leitura para quem não é da Diretoria. */
   const formulario = (salvar, ...filhos) => h("form", { className: "card pp-medio", oninput: () => { sujo = true; }, onsubmit: acao(salvar) }, h("fieldset", { className: "pp-limpo", disabled: !soAdmin() }, ...filhos));
 
   const TEXTOS = {
